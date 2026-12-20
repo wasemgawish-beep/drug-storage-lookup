@@ -1,0 +1,18 @@
+{
+  "records": [
+    {
+      "product_id": "eliquis-tablet",
+      "brand_name": "ELIQUIS",
+      "generic_name": "apixaban",
+      "dosage_form": "tablet, film coated",
+      "storage_statement": "Store ELIQUIS and ELIQUIS SPRINKLE at 20°C to 25°C (68°F to 77°F); excursions permitted between 15°C to 30°C (59°F to 86°F) [see USP Controlled Room Temperature].",
+      "storage_temperature_range": "20°C to 25°C (68°F to 77°F)",
+      "storage_excursion": "excursions permitted between 15°C to 30°C (59°F to 86°F)",
+      "do_not_freeze": null,
+      "protect_from_light": null,
+      "protect_from_moisture": null,
+      "label_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0",
+      "label_version": "DailyMed SPL version 39 (effective 2026-08-17); label Revised: 8/2026"
+    }
+  ]
+}

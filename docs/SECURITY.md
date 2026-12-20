@@ -1,28 +1,56 @@
-# Security: [App name]
+# Security: CORE Storage Lookup
 
-Starter version. The Architect replaces every bracketed part at the new app's
-foundation spec, and the Owner approves it. Until then, the sensitive folders
-below are a cautious default.
+Foundation version, written with the spec `docs/specs/eliquis-storage-lookup.md`.
+Every part is **proposed, awaiting the Founder's approval** at the spec gate.
 
 ## Data classification
-[Public / no PHI | Internal confidential | PHI — and why]
+**Public / no PHI** (proposed, awaiting the Founder). The app holds only
+storage statements copied from public FDA labeling, plus label links and
+versions. It collects no patient data. The only user input is a drug name
+typed into the search box. It is not stored and not logged, so a patient
+name typed by mistake is never kept.
 
 ## Threat model
 | Data | Who can access it | How it could leak or be misused | Safeguard |
 |---|---|---|---|
+| Storage values in `docs/clinical/data/storage.json` | Anyone who can reach the running app (the Founder, locally); anyone with repo access can read the file | **Wrong value shown** (a transcription error, or the label changed after we copied it), which could lead to a spoiled medicine | Every value cites its label (link + version) in the data dictionary; the Founder verifies at Gate 2; each storage excerpt must appear exactly inside the verbatim statement (start-up check); golden set; source shown under every answer |
+| Same | Same | **Stale value shown as current** (past re-check date or outside effective dates) | The "Not re-verified since [date]" warning is computed on every request from the dictionary dates; the weekly freshness check alerts the Founder 14 days ahead |
+| Same | Same | **Unapproved value served** (a Draft, Expired, or Replaced entry, or a key with no entry) | The app refuses to start unless every entry it uses is Approved by the Founder (spec AC-18) |
+| Data file and dictionary on disk | Anyone with write access to the repo or the machine running the app | **Tampered file**: a value or approval status changed without review | Changes reach `main` only via a `[spec]` pull request that the Founder approves and merges (guard checks, branch protection); the clinical-data version on every answer traces it to a commit. Local edits on the running machine are not detected (accepted for a single-user trial) |
+| The search term the user types | The user | **Reflected cross-site scripting**: a term containing HTML or script shown back on the page | Every value written to HTML is escaped (spec AC-15); the page uses `GET` only and sets no cookies |
+| The search term | Anyone reading logs | **Free text in logs**: a patient name typed by mistake, or log injection | The search term is never logged (spec AC-17) |
+| Version labels | Anyone reviewing an answer | **Missing or wrong labels**, so an answer can't be traced | The app refuses to start if either label is missing or malformed. A wrong but well-formed label (e.g. a stale environment variable) is not detected: the start command must compute both from git (documented in the README) |
+| Error responses | The user | **Internal details leak** (stack traces, file paths) | Generic error messages; no stack traces in any response (spec AC-7, AC-15) |
 
 ## Access rules
-[Roles, row-level scoping, multi-tenancy — see clinical-access-control]
+None. There is no login, no roles, and no multi-tenant data.
+- **Assumption:** a single user (the Founder) runs the app on their own
+  machine for the trial. It listens on the local machine only and is not
+  exposed to a network.
+- If the app is ever exposed beyond the local machine, or used by anyone
+  else, the access rules and this file must be revisited in a new spec
+  before that happens.
 
 ## Sensitive zones
 Every app folder holding clinical logic, login or permissions, PHI handling, or
 database structure. One per line, in exactly this form; the guard checks read
 this list from main. Never list a `docs/` folder.
-- `backend/clinical/` — clinical logic
-- `backend/auth/` — login and permissions
-- `backend/db/` — database access
-- `backend/models/` — data models
-- `migrations/` — database structure changes
+- `backend/main.py` — app start-up: loads the clinical files, runs the approval checks, sets the version labels
+- `backend/clinical/` — clinical logic: data file and dictionary loading and checks, approval gate, matching, freshness
+- `backend/web/` — the page and JSON route that display clinical values, including escaping
+- `backend/auth/` — not used by this app (no login); listed so that adding login requires an approved spec
+- `backend/db/` — not used by this app (no database); listed so that adding a database requires an approved spec
+- `backend/models/` — not used by this app; listed so that adding data models requires an approved spec
+- `migrations/` — not used by this app; listed so that adding database structure requires an approved spec
 
 ## Items needing human sign-off
-[IT, compliance, privacy officer, BAA — each with status]
+- **Data classification (Public / no PHI):** awaiting the Founder (spec gate).
+- **This threat model and the access-rule assumption** (single local user,
+  local machine only): awaiting the Founder (spec gate).
+- **Regulatory answers** (SaMD, PHI/BAA, information blocking): awaiting the
+  Founder; see `docs/regulatory/eliquis-storage-lookup.md`.
+- **BAA:** not applicable if the classification is confirmed (no PHI).
+- **IT, compliance, privacy officer:** none needed for a Public / no PHI app
+  run locally by the Founder. Revisit if the app is ever deployed or shared.
+- **Full security review before first release:** owned by the Founder
+  (charter Section 11).
