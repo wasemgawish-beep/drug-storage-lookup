@@ -1,0 +1,9 @@
+# Libraries the app needs to run. Every app uses the same base stack (FastAPI on Python).
+# The Engineer adds an app's own libraries here, only with the Owner's approval
+# (a new dependency is a stop-and-ask item in CLAUDE.md), and pins exact versions
+# once the app has its first feature.
+fastapi
+uvicorn[standard]
+pydantic
+sqlalchemy
+alembic

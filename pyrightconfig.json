@@ -1,0 +1,8 @@
+{
+  "exclude": [
+    "tests/acceptance",
+    "**/node_modules",
+    "**/__pycache__",
+    "**/.*"
+  ]
+}

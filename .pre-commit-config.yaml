@@ -1,0 +1,45 @@
+# Local checks — run on your Mac before anything is sent to GitHub.
+# They use the same tools as the automatic checks (installed from requirements-dev.txt),
+# so local and GitHub results match. Set up once per project:  pre-commit install --hook-type pre-commit --hook-type pre-push
+# Like the automatic checks, they skip tests/acceptance/ (the Test Author's files).
+
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      # On every commit: fast checks
+      - id: black
+        name: Formatting (Black)
+        entry: black --check
+        language: system
+        types: [python]
+        exclude: ^tests/acceptance/
+      - id: ruff
+        name: Linting (Ruff)
+        entry: ruff check
+        language: system
+        types: [python]
+        exclude: ^tests/acceptance/
+      - id: clinical-data
+        name: Clinical data validation
+        entry: python scripts/validate_clinical_data.py
+        language: system
+        pass_filenames: false
+        files: ^docs/clinical/
+
+      # Before every push: slower checks
+      - id: pyright
+        name: Type checking (Pyright)
+        entry: pyright
+        language: system
+        pass_filenames: false
+        types: [python]
+        stages: [pre-push]
+      - id: pytest
+        name: Tests
+        # "No tests found" (pytest exit code 5) is fine locally before the first feature.
+        entry: bash -c 'pytest; rc=$?; if [ "$rc" -eq 5 ]; then exit 0; fi; exit "$rc"'
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

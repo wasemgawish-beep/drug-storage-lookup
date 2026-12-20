@@ -1,0 +1,315 @@
+# Guard checks — see TEAM_CHARTER.md Sections 6 and 8.
+# They decide who may change which files, and whether clinical sign-offs are recorded.
+#
+# These run on "pull_request_target", so GitHub always uses THIS file as it is on main,
+# never a copy edited inside the pull request being checked. A pull request therefore
+# can't weaken the guards that judge it.
+#
+# Safety: these jobs only read file names and file contents with git. They never
+# install, build, or run anything from the pull request.
+
+name: guards
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guards-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha }}
+  HEAD: ${{ github.event.pull_request.head.sha }}
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+
+jobs:
+
+  # ---------------------------------------------------------------
+  # Acceptance tests change only in [test-author] commits,
+  # and [test-author] commits change only acceptance tests
+  # ---------------------------------------------------------------
+  protected-acceptance-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pull request's commits are present (read only, never run)
+        run: |
+          git cat-file -e "$HEAD^{commit}" 2>/dev/null || {
+            echo "The pull request's latest commit isn't available. Its branch must be in this repository."
+            exit 1
+          }
+      - name: Check every commit
+        run: |
+          bad=""
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            files=$(git diff-tree --no-commit-id --name-only -r "$c")
+            msg=$(git log -1 --format=%s "$c")
+            case "$msg" in
+              "[test-author]"*)
+                outside=$(grep -v '^tests/acceptance/' <<< "$files" || true)
+                [ -n "$outside" ] && bad="$bad\n  $c  [test-author] commit changed files outside tests/acceptance/: ${outside//$'\n'/ }"
+                ;;
+              *)
+                if grep -q '^tests/acceptance/' <<< "$files"; then
+                  bad="$bad\n  $c  changed tests/acceptance/ without the [test-author] label: $msg"
+                fi
+                ;;
+            esac
+          done
+          if [ -n "$bad" ]; then
+            echo "Acceptance-test rule broken:"
+            echo -e "$bad"
+            exit 1
+          fi
+          echo "Acceptance tests changed only by the Test Author, and the Test Author changed only tests."
+
+  # ---------------------------------------------------------------
+  # Specs, clinical files and docs/SECURITY.md travel alone, in [spec] commits
+  # ---------------------------------------------------------------
+  spec-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pull request's commits are present (read only, never run)
+        run: |
+          git cat-file -e "$HEAD^{commit}" 2>/dev/null || {
+            echo "The pull request's latest commit isn't available. Its branch must be in this repository."
+            exit 1
+          }
+      - name: Specs and clinical files are never mixed with code, and change only in [spec] commits
+        run: |
+          pattern='^docs/(specs|clinical)/|^docs/SECURITY\.md$'
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          protected=$(grep -E "$pattern" <<< "$changed" || true)
+          if [ -z "$protected" ]; then
+            echo "No spec or clinical files changed."
+            exit 0
+          fi
+          outside=$(grep -v '^docs/' <<< "$changed" || true)
+          if [ -n "$outside" ]; then
+            echo "This pull request changes specs, clinical files or docs/SECURITY.md AND files outside docs/."
+            echo "Those go in their own spec pull request."
+            echo ""; echo "Spec or clinical files:"; echo "$protected"
+            echo ""; echo "Other files:"; echo "$outside"
+            exit 1
+          fi
+          bad=""
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if grep -qE "$pattern" <<< "$(git diff-tree --no-commit-id --name-only -r "$c")"; then
+              msg=$(git log -1 --format=%s "$c")
+              case "$msg" in "[spec]"*) ;; *) bad="$bad\n  $c  $msg" ;; esac
+            fi
+          done
+          if [ -n "$bad" ]; then
+            echo "Specs, clinical files or docs/SECURITY.md were changed outside a [spec] commit:"
+            echo -e "$bad"
+            exit 1
+          fi
+          echo "Spec pull request: docs only, every change in a [spec] commit."
+
+  # ---------------------------------------------------------------
+  # The rule files (instructions, checks, scripts, overrides log) travel alone, in [rules] commits
+  # ---------------------------------------------------------------
+  rule-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pull request's commits are present (read only, never run)
+        run: |
+          git cat-file -e "$HEAD^{commit}" 2>/dev/null || {
+            echo "The pull request's latest commit isn't available. Its branch must be in this repository."
+            exit 1
+          }
+      - name: Rule files are never mixed with other changes, and change only in [rules] commits
+        run: |
+          pattern='^\.github/|^scripts/|^\.claude/|^TEAM_CHARTER\.md$|^CLAUDE\.md$|^AGENTS\.md$|^TEST_AUTHOR\.md$|^docs/OVERRIDES\.md$|^pyrightconfig\.json$|^\.pre-commit-config\.yaml$'
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          rules=$(grep -E "$pattern" <<< "$changed" || true)
+          if [ -z "$rules" ]; then
+            echo "No rule files changed."
+            exit 0
+          fi
+          other=$(grep -vE "$pattern" <<< "$changed" || true)
+          if [ -n "$other" ]; then
+            echo "This pull request changes rule files AND other files."
+            echo "Changes to the rules go in their own pull request, made by the Owner."
+            echo ""; echo "Rule files:"; echo "$rules"
+            echo ""; echo "Other files:"; echo "$other"
+            exit 1
+          fi
+          bad=""
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if grep -qE "$pattern" <<< "$(git diff-tree --no-commit-id --name-only -r "$c")"; then
+              msg=$(git log -1 --format=%s "$c")
+              case "$msg" in "[rules]"*) ;; *) bad="$bad\n  $c  $msg" ;; esac
+            fi
+          done
+          if [ -n "$bad" ]; then
+            echo "Rule files were changed outside a [rules] commit:"
+            echo -e "$bad"
+            exit 1
+          fi
+          echo "Rules pull request: rule files only, every change in a [rules] commit."
+          echo "Reminder: this pull request changes how CORE checks itself. Read every line before approving."
+
+  # ---------------------------------------------------------------
+  # Sensitive folders change only with an approved spec
+  # (the small-fix track can't touch them)
+  # ---------------------------------------------------------------
+  sensitive-folders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pull request's commits are present (read only, never run)
+        run: |
+          git cat-file -e "$HEAD^{commit}" 2>/dev/null || {
+            echo "The pull request's latest commit isn't available. Its branch must be in this repository."
+            exit 1
+          }
+      - name: Changes to sensitive folders name an approved spec
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          # docs/ is protected by spec-isolation, never by this check.
+          app_changes=$(grep -v '^docs/' <<< "$changed" || true)
+          if [ -z "$app_changes" ]; then
+            echo "Only docs/ changed (a spec pull request). Nothing to check here."
+            exit 0
+          fi
+
+          # Read the folder list from main, never from this pull request.
+          security=$(git show "$BASE:docs/SECURITY.md" 2>/dev/null || true)
+          if [ -z "$security" ]; then
+            echo "docs/SECURITY.md is not on main yet, so the sensitive folders are unknown."
+            echo "Merge the app's foundation spec pull request (which includes it) first."
+            exit 1
+          fi
+
+          # Folder list: backticked paths on "- " lines under "## Sensitive zones".
+          zones=$(awk '/^## /{inside=($0 ~ /^## Sensitive zones/)} inside && /^- `/' <<< "$security" \
+                  | sed -E 's/^- `([^`]+)`.*/\1/' | grep -v '^docs/' || true)
+          if [ -z "$zones" ]; then
+            echo "No app folders listed under '## Sensitive zones' in docs/SECURITY.md on main."
+            exit 1
+          fi
+
+          hits=""
+          for z in $zones; do
+            h=$(awk -v z="$z" 'index($0, z) == 1' <<< "$app_changes")
+            [ -n "$h" ] && hits="$hits$h"$'\n'
+          done
+          if [ -z "$hits" ]; then
+            echo "No sensitive folders changed."
+            exit 0
+          fi
+
+          # The line "Spec: docs/specs/<name>.md", tolerating a bullet, bold or backticks.
+          spec=$(printf '%s\n' "$PR_BODY" \
+                 | grep -oE '^[-*> `]*\**Spec:\**[ `]*docs/specs/[a-z0-9-]+\.md' | head -1 \
+                 | grep -oE 'docs/specs/[a-z0-9-]+\.md' || true)
+          if [ -z "$spec" ]; then
+            echo "This pull request changes sensitive folders:"
+            echo "$hits"
+            echo "It must use the feature track and name its approved spec in the description, on its own line:"
+            echo "  Spec: docs/specs/<feature-name>.md"
+            exit 1
+          fi
+          if ! grep -qE '^- Status: Approved by Founder' <<< "$(git show "$BASE:$spec" 2>/dev/null)"; then
+            echo "$spec is not on main marked 'Approved by Founder'."
+            echo "Merge the approved spec pull request first."
+            exit 1
+          fi
+          echo "Sensitive folders changed under approved spec $spec."
+
+  # ---------------------------------------------------------------
+  # Feature pull requests: every golden-set answer verified,
+  # and level 3/4 sign-offs recorded (read from main)
+  # ---------------------------------------------------------------
+  clinical-signoffs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Golden set fully verified, and level 3/4 sign-offs recorded
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          spec=$(printf '%s\n' "$PR_BODY" \
+                 | grep -oE '^[-*> `]*\**Spec:\**[ `]*docs/specs/[a-z0-9-]+\.md' | head -1 \
+                 | grep -oE 'docs/specs/[a-z0-9-]+\.md' || true)
+          if [ -z "$spec" ]; then
+            echo "Not a feature pull request (no Spec line). Nothing to check here."
+            exit 0
+          fi
+          name=$(basename "$spec" .md)
+          spec_text=$(git show "$BASE:$spec" 2>/dev/null || true)
+          if [ -z "$spec_text" ]; then
+            echo "$spec is not on main. Merge the approved spec pull request first."
+            exit 1
+          fi
+          level=$(grep -oE '^- Risk level: *[1-4]' <<< "$spec_text" | grep -oE '[1-4]$' | head -1 || true)
+          if [ -z "$level" ]; then
+            echo "$spec has no '- Risk level: <1-4>' line."
+            exit 1
+          fi
+          echo "Feature: $name   Risk level: $level"
+
+          golden=$(git show "$BASE:docs/clinical/golden_sets/$name.csv" 2>/dev/null || true)
+          problems=""
+          if [ -n "$golden" ]; then
+            problems=$(GOLDEN="$golden" LEVEL="$level" python3 - <<'PY'
+          import csv, io, os
+          rows = list(csv.DictReader(io.StringIO(os.environ["GOLDEN"])))
+          level = int(os.environ["LEVEL"])
+          out = []
+          for r in rows:
+              sid = (r.get("scenario_id") or "?").strip()
+              if not (r.get("verified_by") or "").strip():
+                  out.append(f"{sid}: not verified by the Owner")
+              if level >= 3:
+                  if "second_verified_by" not in r:
+                      out.append(f"{sid}: level 3+ golden set has no second_verified_by column")
+                  elif not (r.get("second_verified_by") or "").strip():
+                      out.append(f"{sid}: not verified by the second pharmacist")
+          print("\n".join(out))
+          PY
+            )
+          elif [ "$level" -ge 2 ]; then
+            problems="Risk level $level needs a golden set, but docs/clinical/golden_sets/$name.csv is not on main."
+          fi
+
+          if [ "$level" -ge 3 ]; then
+            if ! grep -qE '^- Compliance answer: *[^ ]' <<< "$(git show "$BASE:docs/regulatory/$name.md" 2>/dev/null)"; then
+              problems="$problems"$'\n'"No compliance answer recorded: docs/regulatory/$name.md needs a line '- Compliance answer: ...'."
+            fi
+          fi
+
+          problems=$(grep -v '^$' <<< "$problems" || true)
+          if [ -n "$problems" ]; then
+            echo "This feature can't be released yet:"
+            echo "$problems"
+            echo ""
+            echo "Verify each listed row (or remove it) through a spec pull request, then re-run this check."
+            exit 1
+          fi
+          echo "Golden set fully verified; required sign-offs recorded."

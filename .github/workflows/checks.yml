@@ -1,0 +1,249 @@
+# Automatic checks (the Gatekeeper) — see TEAM_CHARTER.md Section 8.
+# Runs on every pull request into main, on every push to main, and once a week.
+# The guard checks (who may change which files, sign-offs) live in guards.yml,
+# which always runs from main so a pull request can't weaken them.
+# Any failing BLOCKING check stops the merge.
+# Only the Owner may override a failing check, with a reason and a fix-by date in
+# docs/OVERRIDES.md — never for the items on the charter's never-override list.
+
+name: checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 12 * * 1"   # Mondays, 12:17 UTC — weekly clinical data freshness check
+  workflow_dispatch:
+
+concurrency:
+  # The weekly run gets its own group, so a merge never cancels it.
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Adjust these two folder names if an app uses a different layout.
+  BACKEND_DIR: backend
+  FRONTEND_DIR: frontend
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+  # Days of warning before a clinical value's re-check date.
+  EXPIRY_WARNING_DAYS: "14"
+
+jobs:
+
+  # ---------------------------------------------------------------
+  # BLOCKING: secrets committed anywhere in the history
+  # ---------------------------------------------------------------
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for passwords, keys, and tokens
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact -v
+
+  # ---------------------------------------------------------------
+  # Backend (Python / FastAPI)
+  # ---------------------------------------------------------------
+  backend:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      # Runs even before any app code exists (a new app's first spec pull request).
+      - name: Clinical data validation
+        run: python scripts/validate_clinical_data.py
+
+      - name: Check for a backend
+        id: has
+        run: |
+          if [ -d "${{ env.BACKEND_DIR }}" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+            echo "No ${{ env.BACKEND_DIR }}/ folder yet — skipping the code checks."
+          fi
+
+      # BLOCKING
+      - name: Formatting (Black)
+        if: steps.has.outputs.backend == 'true'
+        run: black --check . --extend-exclude '^/tests/acceptance/'
+
+      - name: Linting (Ruff)
+        if: steps.has.outputs.backend == 'true'
+        run: ruff check . --extend-exclude tests/acceptance
+
+      # pyrightconfig.json excludes tests/acceptance (the Test Author's files).
+      - name: Type checking (Pyright)
+        if: steps.has.outputs.backend == 'true'
+        run: pyright
+
+      # pytest exit code 5 means "no tests found". That is allowed only outside
+      # a feature pull request (before the first feature, or a non-code fix).
+      # A feature pull request (its description names a spec) must run tests.
+      - name: Is this a feature pull request?
+        id: feature
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if grep -qE '^[-*> `]*\**Spec:\**[ `]*docs/specs/[a-z0-9-]+\.md' <<< "$PR_BODY"; then
+            echo "feature=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "feature=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Unit and integration tests
+        if: steps.has.outputs.backend == 'true'
+        run: |
+          rc=0
+          pytest tests --ignore=tests/acceptance --cov=${{ env.BACKEND_DIR }} --cov-report=term || rc=$?
+          if [ "$rc" -eq 5 ] && [ "${{ steps.feature.outputs.feature }}" = "true" ]; then
+            echo "No unit tests ran, but this is a feature pull request."; exit 1
+          fi
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi
+
+      - name: Acceptance tests
+        if: steps.has.outputs.backend == 'true'
+        run: |
+          rc=0
+          if [ -d tests/acceptance ]; then pytest tests/acceptance || rc=$?; else rc=5; fi
+          if [ "$rc" -eq 5 ] && [ "${{ steps.feature.outputs.feature }}" = "true" ]; then
+            echo "No acceptance tests ran, but this is a feature pull request."; exit 1
+          fi
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi
+
+      - name: Dependency vulnerabilities (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      - name: Code security scan — high severity (Bandit)
+        if: steps.has.outputs.backend == 'true'
+        run: bandit -r ${{ env.BACKEND_DIR }} --severity-level high
+
+      # WARNING ONLY (reported, does not block)
+      - name: Code security scan — all findings (warning only)
+        if: steps.has.outputs.backend == 'true'
+        continue-on-error: true
+        run: bandit -r ${{ env.BACKEND_DIR }}
+
+      # Coverage stays warning-only until a minimum for sensitive folders is set
+      # after the first trial run (charter Section 8).
+
+  # ---------------------------------------------------------------
+  # Frontend (Next.js / TypeScript) — skipped if the app has none
+  # ---------------------------------------------------------------
+  frontend:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for a frontend
+        id: has
+        run: |
+          if [ -f "${{ env.FRONTEND_DIR }}/package.json" ]; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+            echo "No frontend in this app — skipping."
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.has.outputs.frontend == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm ci
+
+      # BLOCKING
+      - name: Formatting (Prettier)
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npx prettier --check .
+
+      - name: Linting (ESLint)
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm run lint
+
+      - name: Type checking (TypeScript)
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npx tsc --noEmit
+
+      - name: Tests
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm test --if-present
+
+      - name: Build
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm run build
+
+      - name: Dependency vulnerabilities — high and critical (npm audit)
+        if: steps.has.outputs.frontend == 'true'
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm audit --audit-level=high
+
+  # ---------------------------------------------------------------
+  # WEEKLY: clinical values nearing or past their re-check or effective-until date
+  # Opens (or updates) a GitHub issue for the Owner. Runs even when nothing changed.
+  # ---------------------------------------------------------------
+  clinical-freshness:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Find clinical values due for re-check
+        id: check
+        run: |
+          set +e
+          python scripts/validate_clinical_data.py --expiring-within "$EXPIRY_WARNING_DAYS" > freshness.txt 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat freshness.txt
+
+      - name: Alert the Owner
+        if: steps.check.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Clinical values due for re-check"
+          body=$(printf 'The weekly check found clinical values past, or within %s days of, their re-check date or effective-until date.\n\n```\n%s\n```\n\nRe-verify each against its source, then update docs/clinical/DATA_DICTIONARY.md through a spec pull request.' "$EXPIRY_WARNING_DAYS" "$(cat freshness.txt)")
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+          exit 1

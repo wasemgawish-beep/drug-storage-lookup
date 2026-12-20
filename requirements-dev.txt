@@ -1,0 +1,10 @@
+# Tools used by the automatic checks and the local checks. Not installed in production.
+black
+ruff
+pyright
+pytest
+pytest-cov
+httpx
+pip-audit
+bandit
+pre-commit
