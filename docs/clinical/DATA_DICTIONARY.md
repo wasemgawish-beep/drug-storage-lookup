@@ -6,7 +6,7 @@ for every entry; the Owner opens the source and verifies it before approving.
 
 | Field / rule | Plain-language meaning | Allowed values or format | Source (link + version) | Effective from | Effective until | Status | Verification | Re-check |
 |---|---|---|---|---|---|---|---|---|
-| eliquis-tablet | Product entry for ELIQUIS (apixaban) tablet, film coated. Covers the record in storage.json whose product_id is eliquis-tablet. Its storage values are copied from the label's Section 16 Storage and Handling statement, which covers the unopened product. The app reads this row's Status, Verification, effective dates, and re-check date to decide whether the record may be shown and whether to warn. | Exactly one record in docs/clinical/data/storage.json with product_id eliquis-tablet | FDA label on DailyMed: ELIQUIS (apixaban) tablet, film coated (same label also covers the starter pack, tablets for oral suspension, and ELIQUIS SPRINKLE). SET ID e9481622-7cc6-418a-acb6-c5450daae9b0, SPL version 39, effective 2026-08-17, published on DailyMed 2026-11-12, label "Revised: 8/2026". Section 16, Storage and Handling. https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0 (verbatim quote below the table) | 2026-08-17 | open | Draft | UNVERIFIED | Every 90 days (labels can change without notice; quarterly is proportionate for a stable room-temperature product in a short trial). Next: 2027-03-20 |
+| eliquis-tablet | Product entry for ELIQUIS (apixaban) tablet, film coated. Covers the record in storage.json whose product_id is eliquis-tablet. Its storage values are copied from the label's Section 16 Storage and Handling statement, which covers the unopened product. This row's Status, Verification, effective dates, and re-check date are copied into that record (entry_status, entry_verification, effective_from, effective_until, recheck_date). The app decides from the copy and refuses to start if the copy differs from this row. | Exactly one record in docs/clinical/data/storage.json with product_id eliquis-tablet | FDA label on DailyMed: ELIQUIS (apixaban) tablet, film coated (same label also covers the starter pack, tablets for oral suspension, and ELIQUIS SPRINKLE). SET ID e9481622-7cc6-418a-acb6-c5450daae9b0, SPL version 39, effective 2026-08-17, published on DailyMed 2026-11-12, label "Revised: 8/2026". Section 16, Storage and Handling. https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0 (verbatim quote below the table) | 2026-08-17 | open | Draft | UNVERIFIED | Every 90 days (labels can change without notice; quarterly is proportionate for a stable room-temperature product in a short trial). Next: 2027-03-20 |
 | product_id | Stable key for one product record. Links the record to its product entry in this dictionary. Not a clinical value and never shown as one. | Lowercase letters, digits, and hyphens; unique across storage.json; must equal the Field / rule name of an Approved product entry in this table | Field definition: docs/specs/eliquis-storage-lookup.md (no clinical value; values cite their product entry) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: defines a format, not a fact about a product; product facts are re-checked on the product entry |
 | brand_name | Brand name of the product, as printed on its FDA label. One of the two names a search can match. | Non-empty text, copied as printed on the label, no leading or trailing spaces | Field definition: docs/specs/eliquis-storage-lookup.md. Each value cites its product entry (for eliquis-tablet: the label title "ELIQUIS (apixaban) tablet, film coated") | 2026-12-20 | open | Draft | UNVERIFIED | not needed: defines a format; the value is re-checked on its product entry |
 | generic_name | Established (generic) name of the active ingredient, as printed on the label. The other name a search can match. | Non-empty text, copied as printed on the label, no leading or trailing spaces | Field definition: docs/specs/eliquis-storage-lookup.md. Each value cites its product entry (for eliquis-tablet: "apixaban" in the label title) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: defines a format; the value is re-checked on its product entry |
@@ -19,6 +19,11 @@ for every entry; the Owner opens the source and verifies it before approving.
 | protect_from_moisture | The label's protect-from-moisture instruction for the unopened product, when the label gives one. | Text that appears exactly inside storage_statement, or null when the statement has no such instruction | Field definition: docs/specs/eliquis-storage-lookup.md. Each value cites its product entry | 2026-12-20 | open | Draft | UNVERIFIED | not needed: defines a format; the value is re-checked on its product entry |
 | label_url | Link to the FDA label the product's storage values come from. Shown under every answer. | An https:// link to the label (DailyMed set-level page preferred) | Field definition: docs/specs/eliquis-storage-lookup.md. Each value must match the link in its product entry's Source | 2026-12-20 | open | Draft | UNVERIFIED | not needed: defines a format; the link is re-checked on its product entry |
 | label_version | Version of the label the values were copied from. Shown under every answer. | Non-empty text naming the SPL version, its effective date, and the label's "Revised" date | Field definition: docs/specs/eliquis-storage-lookup.md. Each value must match the version in its product entry's Source | 2026-12-20 | open | Draft | UNVERIFIED | not needed: defines a format; the version is re-checked on its product entry |
+| entry_status | Copy of the Status of the record's product entry in this dictionary. The app shows a record only when this says Approved. | Exactly one of Draft, Approved, Expired, Replaced; must equal the product entry's Status | Field definition: docs/specs/eliquis-storage-lookup.md. Copied from this dictionary (no external source) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: a copy, checked against this dictionary at every app start-up |
+| entry_verification | Copy of the Verification of the record's product entry. Its date is shown as "Last verified" and in the "Not re-verified since" warning. | Exactly UNVERIFIED or Approved by Founder YYYY-MM-DD; must equal the product entry's Verification | Field definition: docs/specs/eliquis-storage-lookup.md. Copied from this dictionary (no external source) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: a copy, checked against this dictionary at every app start-up |
+| effective_from | Copy of the product entry's Effective from date. Before this date the app shows the "Not re-verified" warning. | YYYY-MM-DD; must equal the product entry's Effective from | Field definition: docs/specs/eliquis-storage-lookup.md. Copied from this dictionary (no external source) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: a copy, checked against this dictionary at every app start-up |
+| effective_until | Copy of the product entry's Effective until. After this date the app shows the "Not re-verified" warning. | YYYY-MM-DD or open; must equal the product entry's Effective until | Field definition: docs/specs/eliquis-storage-lookup.md. Copied from this dictionary (no external source) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: a copy, checked against this dictionary at every app start-up |
+| recheck_date | Copy of the product entry's next re-check date. After this date the app shows the "Not re-verified" warning. | YYYY-MM-DD; must equal the last date written in the product entry's Re-check cell | Field definition: docs/specs/eliquis-storage-lookup.md. Copied from this dictionary (no external source) | 2026-12-20 | open | Draft | UNVERIFIED | not needed: a copy, checked against this dictionary at every app start-up |
 
 ## Source notes (for the Founder's verification)
 
@@ -30,6 +35,12 @@ Source: DailyMed, SET ID e9481622-7cc6-418a-acb6-c5450daae9b0, SPL version 39
 SUPPLIED/STORAGE AND HANDLING, subsection "Storage and Handling":
 
 > Store ELIQUIS and ELIQUIS SPRINKLE at 20°C to 25°C (68°F to 77°F); excursions permitted between 15°C to 30°C (59°F to 86°F) [see USP Controlled Room Temperature].
+
+Founder's review: on 2026-12-20 the Founder checked these storage values
+against DailyMed version 39 (Revised 8/2026), Section 16. Under the feature
+workflow, the entries stay Draft / UNVERIFIED in this table and in the
+storage.json copy until the Founder explicitly approves the spec. Approval then
+changes both files in one commit.
 
 What the Architect found, for the Founder to confirm against the source:
 - This is the only storage paragraph in Section 16. The "How Supplied" table
@@ -65,11 +76,27 @@ What the Architect found, for the Founder to confirm against the source:
 The validator requires every key in a data file to be a Field / rule name in
 this table. Freshness (effective dates, re-check) has to be tracked per product,
 because each product cites its own label. So the table has two kinds of row:
-- **Field entries** (product_id through label_version): what each key means and
+- **Field entries** (product_id through recheck_date): what each key means and
   its format. They hold no clinical value and need no re-check.
 - **Product entries** (eliquis-tablet): one per product. They carry the label
   citation, the effective dates, and the re-check date. The weekly check reads
   them.
 
-The app serves a record only when its product entry, and the field entry for
-every key the record uses, are all Approved.
+### Approval copy in the data file (Founder decision 2026-12-20; ADR-0002)
+
+The app does not take approval status or dates from this dictionary. They are
+copied into docs/clinical/data/storage.json:
+- Each record copies its product entry's Status, Verification, Effective from,
+  Effective until, and next re-check date into entry_status,
+  entry_verification, effective_from, effective_until, and recheck_date.
+- The top-level "field_entries" object copies the Status and Verification of
+  each field entry. It is not a record, so the validator does not check its
+  keys.
+
+At start-up the app compares every copied value with this dictionary. If any
+value differs, it refuses to start. The app serves a record only when its
+copied product-entry approval, and the copied approval of every field entry,
+say Approved by Founder.
+
+Any change to an entry's Status, Verification, or dates must change this table
+and storage.json in the same commit.

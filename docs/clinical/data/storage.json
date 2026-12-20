@@ -1,4 +1,23 @@
 {
+  "field_entries": {
+    "product_id": { "status": "Draft", "verification": "UNVERIFIED" },
+    "brand_name": { "status": "Draft", "verification": "UNVERIFIED" },
+    "generic_name": { "status": "Draft", "verification": "UNVERIFIED" },
+    "dosage_form": { "status": "Draft", "verification": "UNVERIFIED" },
+    "storage_statement": { "status": "Draft", "verification": "UNVERIFIED" },
+    "storage_temperature_range": { "status": "Draft", "verification": "UNVERIFIED" },
+    "storage_excursion": { "status": "Draft", "verification": "UNVERIFIED" },
+    "do_not_freeze": { "status": "Draft", "verification": "UNVERIFIED" },
+    "protect_from_light": { "status": "Draft", "verification": "UNVERIFIED" },
+    "protect_from_moisture": { "status": "Draft", "verification": "UNVERIFIED" },
+    "label_url": { "status": "Draft", "verification": "UNVERIFIED" },
+    "label_version": { "status": "Draft", "verification": "UNVERIFIED" },
+    "entry_status": { "status": "Draft", "verification": "UNVERIFIED" },
+    "entry_verification": { "status": "Draft", "verification": "UNVERIFIED" },
+    "effective_from": { "status": "Draft", "verification": "UNVERIFIED" },
+    "effective_until": { "status": "Draft", "verification": "UNVERIFIED" },
+    "recheck_date": { "status": "Draft", "verification": "UNVERIFIED" }
+  },
   "records": [
     {
       "product_id": "eliquis-tablet",
@@ -12,7 +31,12 @@
       "protect_from_light": null,
       "protect_from_moisture": null,
       "label_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0",
-      "label_version": "DailyMed SPL version 39 (effective 2026-08-17); label Revised: 8/2026"
+      "label_version": "DailyMed SPL version 39 (effective 2026-08-17); label Revised: 8/2026",
+      "entry_status": "Draft",
+      "entry_verification": "UNVERIFIED",
+      "effective_from": "2026-08-17",
+      "effective_until": "open",
+      "recheck_date": "2027-03-20"
     }
   ]
 }

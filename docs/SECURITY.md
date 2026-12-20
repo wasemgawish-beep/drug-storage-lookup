@@ -1,10 +1,12 @@
 # Security: CORE Storage Lookup
 
 Foundation version, written with the spec `docs/specs/eliquis-storage-lookup.md`.
-Every part is **proposed, awaiting the Founder's approval** at the spec gate.
+The data classification was confirmed by the Founder on 2026-12-20. The rest of
+this file awaits the Founder's approval at the spec gate.
 
 ## Data classification
-**Public / no PHI** (proposed, awaiting the Founder). The app holds only
+**Public / no PHI**, confirmed by the Founder (Wasem Gawish, PharmD,
+2026-12-20). The app holds only
 storage statements copied from public FDA labeling, plus label links and
 versions. It collects no patient data. The only user input is a drug name
 typed into the search box. It is not stored and not logged, so a patient
@@ -14,8 +16,9 @@ name typed by mistake is never kept.
 | Data | Who can access it | How it could leak or be misused | Safeguard |
 |---|---|---|---|
 | Storage values in `docs/clinical/data/storage.json` | Anyone who can reach the running app (the Founder, locally); anyone with repo access can read the file | **Wrong value shown** (a transcription error, or the label changed after we copied it), which could lead to a spoiled medicine | Every value cites its label (link + version) in the data dictionary; the Founder verifies at Gate 2; each storage excerpt must appear exactly inside the verbatim statement (start-up check); golden set; source shown under every answer |
-| Same | Same | **Stale value shown as current** (past re-check date or outside effective dates) | The "Not re-verified since [date]" warning is computed on every request from the dictionary dates; the weekly freshness check alerts the Founder 14 days ahead |
-| Same | Same | **Unapproved value served** (a Draft, Expired, or Replaced entry, or a key with no entry) | The app refuses to start unless every entry it uses is Approved by the Founder (spec AC-18) |
+| Same | Same | **Stale value shown as current** (past re-check date or outside effective dates) | The "Not re-verified since [date]" warning is computed on every request from the dates copied into the data file; the weekly freshness check alerts the Founder 14 days ahead |
+| Same | Same | **Unapproved value served** (a Draft, Expired, or Replaced entry, or a key with no entry) | The app refuses to start unless the copied approval of the product entry and of every field entry says Approved by Founder (spec AC-18) |
+| Approval copy in `storage.json` vs. `DATA_DICTIONARY.md` | Anyone editing the clinical files (in a `[spec]` pull request) | **Copy drift**: the data file's copied Status, Verification, or dates differ from the dictionary. For example, approved in one file and not the other, or a re-check date updated in only one. A drifted copy could show a value as current or approved when the dictionary says otherwise | (a) The app refuses to start on any difference (`dictionary_mismatch`, spec AC-18); (b) an Engineer-written test runs the same comparison in CI on every pull request once `backend/` exists; (c) pending `[rules]` item: the Founder extends the clinical data validator with the comparison. Until (b) or (c) exists, the Architect checks the two files by hand in each spec pull request (ADR-0002) |
 | Data file and dictionary on disk | Anyone with write access to the repo or the machine running the app | **Tampered file**: a value or approval status changed without review | Changes reach `main` only via a `[spec]` pull request that the Founder approves and merges (guard checks, branch protection); the clinical-data version on every answer traces it to a commit. Local edits on the running machine are not detected (accepted for a single-user trial) |
 | The search term the user types | The user | **Reflected cross-site scripting**: a term containing HTML or script shown back on the page | Every value written to HTML is escaped (spec AC-15); the page uses `GET` only and sets no cookies |
 | The search term | Anyone reading logs | **Free text in logs**: a patient name typed by mistake, or log injection | The search term is never logged (spec AC-17) |
@@ -44,11 +47,16 @@ this list from main. Never list a `docs/` folder.
 - `migrations/` — not used by this app; listed so that adding database structure requires an approved spec
 
 ## Items needing human sign-off
-- **Data classification (Public / no PHI):** awaiting the Founder (spec gate).
+- **Data classification (Public / no PHI):** confirmed by the Founder
+  2026-12-20.
 - **This threat model and the access-rule assumption** (single local user,
   local machine only): awaiting the Founder (spec gate).
-- **Regulatory answers** (SaMD, PHI/BAA, information blocking): awaiting the
-  Founder; see `docs/regulatory/eliquis-storage-lookup.md`.
+- **Regulatory answers** (SaMD, PHI/BAA, information blocking): answered by
+  the Founder 2026-12-20, all "not a device function / not applicable"; see
+  `docs/regulatory/eliquis-storage-lookup.md`.
+- **`[rules]` item (Founder):** extend `scripts/validate_clinical_data.py` to
+  compare the approval copy in `docs/clinical/data/storage.json` with
+  `DATA_DICTIONARY.md` (ADR-0002).
 - **BAA:** not applicable if the classification is confirmed (no PHI).
 - **IT, compliance, privacy officer:** none needed for a Public / no PHI app
   run locally by the Founder. Revisit if the app is ever deployed or shared.

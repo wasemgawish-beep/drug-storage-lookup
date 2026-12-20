@@ -79,12 +79,13 @@ result:
 
 **How the app finds its clinical data and its version labels (contract level;
 the implementation is the Engineer's).**
-- The app reads clinical values from exactly one file,
-  `docs/clinical/data/storage.json`, and reads approval status, effective
-  dates, and re-check dates from `docs/clinical/DATA_DICTIONARY.md`. It reads
-  both once at start-up, at fixed paths relative to the repository root.
-  Tests may point it at other copies. It never reads clinical values from
-  code, environment variables, the network, or anywhere else.
+- The app reads clinical values, approval status, and freshness dates from
+  exactly one file, `docs/clinical/data/storage.json` (see ADR-0002). It opens
+  `docs/clinical/DATA_DICTIONARY.md` only to check that the copied approval
+  and dates match. It reads both once at start-up, at fixed paths relative to
+  the repository root. Tests may point it at other copies. It never reads
+  clinical values from code, environment variables, the network, or anywhere
+  else.
 - The two version labels are supplied to the app when it starts, through the
   environment variables `APP_CODE_VERSION` (the commit the app was built from)
   and `APP_CLINICAL_DATA_VERSION` (the commit of the last change to
@@ -100,31 +101,22 @@ proposed as Public / no PHI). The search term is the only free-text input. It
 is escaped on the page and is not written to logs. Each answer, and its log
 entry, carries both version labels.
 
-**Open questions for the Founder (this ADR does not decide them)**
-1. **Templating dependency.** Building HTML on the server in FastAPI usually
-   means Jinja2, which is not in `requirements.txt`. Adding it is the
-   Founder's decision.
-   - *Recommended:* add Jinja2 with automatic escaping on for every template,
-     and never mark a value derived from user input or data as "safe." With
-     automatic escaping (the technical term is *autoescaping*), every value is
-     escaped unless someone deliberately opts out. That safe default is worth
-     one widely used dependency, and it is FastAPI's conventional pattern.
-   - *Alternative:* no new dependency. Build the HTML in Python and escape
-     every value explicitly with the standard library's `html.escape`. This
-     works, but it relies on never forgetting a single value. One missed call
-     is a cross-site scripting hole.
-   - Either way, the spec's escaping criterion (AC-15) is the same test.
-2. **Clinical-data version and the dictionary.** The app takes approval status
-   and dates from `DATA_DICTIONARY.md`, but the charter defines the
-   clinical-data version as the last change to `docs/clinical/data/` only. An
-   approval or expiry that changes only the dictionary would not change the
-   label. *Recommended:* the Founder widens the definition to "the commit of
-   the last change to `docs/clinical/data/` or
-   `docs/clinical/DATA_DICTIONARY.md`." That is a charter change, so a
-   `[rules]` pull request by the Founder. See the spec's open questions.
-3. **Unused dependencies.** Remove `sqlalchemy` and `alembic` from
-   `requirements.txt` for this app? *Recommended:* yes, in the code pull
-   request, with the Founder's approval.
+**Follow-up questions, resolved by the Founder on 2026-12-20**
+1. **Templating dependency: Jinja2 is added.**
+   - Autoescaping is always on, for every template.
+   - No value derived from user input or data is ever marked "safe" (no
+     `|safe`, no `Markup`).
+   - Not chosen: building HTML in Python with `html.escape` on every value.
+     It relies on never forgetting a single call.
+   - The Engineer adds Jinja2 to `requirements.txt` in the code pull
+     request.
+2. **Clinical-data version and the dictionary: superseded by ADR-0002.**
+   - Approval status and dates are now copied into
+     `docs/clinical/data/storage.json`, so an approval changes the
+     clinical-data version.
+   - The charter's definition stays as it is.
+3. **Unused dependencies: removed.** The Engineer removes `sqlalchemy` and
+   `alembic` from `requirements.txt` in the code pull request.
 
 ## Reversal cost
 Low. The clinical logic (loading, approval checks, matching, freshness) sits
