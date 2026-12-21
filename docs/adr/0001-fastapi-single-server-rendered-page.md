@@ -66,7 +66,7 @@ brainstorming on 2026-12-20.
   `docs/SECURITY.md`).
 
 **No database.** The brief excludes one. The app reads the approved data file
-and the data dictionary from disk at start-up and keeps them in memory. As a
+from disk at start-up and keeps it in memory. As a
 result:
 - The spec's test fixtures do not include a database. `tests/conftest.py`'s
   starter `client` fixture depends on `database_url` and calls
@@ -80,20 +80,20 @@ result:
 **How the app finds its clinical data and its version labels (contract level;
 the implementation is the Engineer's).**
 - The app reads clinical values, approval status, and freshness dates from
-  exactly one file, `docs/clinical/data/storage.json` (see ADR-0002). It opens
-  `docs/clinical/DATA_DICTIONARY.md` only to check that the copied approval
-  and dates match. It reads both once at start-up, at fixed paths relative to
-  the repository root. Tests may point it at other copies. It never reads
-  clinical values from code, environment variables, the network, or anywhere
-  else.
+  exactly one file, `docs/clinical/data/storage.json` (see ADR-0002). It never
+  opens `docs/clinical/DATA_DICTIONARY.md`. The automatic checks keep the
+  copied approval and dates equal to the dictionary. It reads the file once at
+  start-up, at a fixed path relative to the repository root. Tests may point
+  it at another copy. It never reads clinical values from code, environment
+  variables, the network, or anywhere else.
 - The two version labels are supplied to the app when it starts, through the
   environment variables `APP_CODE_VERSION` (the commit the app was built from)
   and `APP_CLINICAL_DATA_VERSION` (the commit of the last change to
   `docs/clinical/data/`). Whoever starts the app sets them, for example from
   git. If either is missing or empty, the app refuses to start. It never
   serves an answer it cannot trace.
-- Any problem with the data file, the dictionary, an entry's approval, or a
-  version label stops start-up with a clear error. The spec defines the exact
+- Any problem with the data file, an entry's copied approval, or a version
+  label stops start-up with a clear error. The spec defines the exact
   cases.
 
 **Security, PHI, and auditability.** No PHI by design (data classification
