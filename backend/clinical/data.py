@@ -1,6 +1,7 @@
 """Load the approved data file and check it can be trusted before anything is served.
 
-The rules are the spec's AC-18 (docs/specs/eliquis-storage-lookup.md):
+The rules are the spec's AC-18 (docs/specs/eliquis-storage-lookup.md), plus the
+optional after-first-use group (docs/specs/after-first-use-storage.md, ADR-0003):
 
 1. Data file: absent -> ``data_file_missing``; any structural or format problem ->
    ``data_file_invalid``.
@@ -41,6 +42,24 @@ APPROVAL_KEYS: tuple[str, ...] = (
     "recheck_date",
 )
 DATA_KEYS: tuple[str, ...] = DISPLAY_KEYS + APPROVAL_KEYS
+
+# Optional group (ADR-0003): a record carries all three or none of them.
+AFTER_FIRST_USE_STATEMENT = "after_first_use_statement"
+AFTER_FIRST_USE_EXCERPT_KEYS: tuple[str, ...] = (
+    "after_first_use_temperature_range",
+    "after_first_use_duration",
+)
+OPTIONAL_KEYS: tuple[str, ...] = (
+    AFTER_FIRST_USE_STATEMENT,
+    *AFTER_FIRST_USE_EXCERPT_KEYS,
+)
+
+# Keys of each answer: the 12 display keys, with the 3 optional keys after
+# protect_from_moisture (null when the record doesn't carry them).
+_BEFORE_OPTIONAL = DISPLAY_KEYS.index("protect_from_moisture") + 1
+RESULT_KEYS: tuple[str, ...] = (
+    DISPLAY_KEYS[:_BEFORE_OPTIONAL] + OPTIONAL_KEYS + DISPLAY_KEYS[_BEFORE_OPTIONAL:]
+)
 
 REQUIRED_TEXT_KEYS: tuple[str, ...] = (
     "product_id",
@@ -86,7 +105,9 @@ class DataFileError(Exception):
 class Product:
     """One approved product record, with its freshness dates parsed."""
 
-    display: dict[str, str | None]  # the 12 display keys, copied unchanged
+    display: dict[
+        str, str | None
+    ]  # RESULT_KEYS: copied unchanged, optional ones null if absent
     product_id: str
     brand_name: str
     generic_name: str
@@ -118,7 +139,7 @@ def load_products(data_file: Path) -> list[Product]:
     for index, record in enumerate(records):
         _check_record(index, record)
     _check_unique_ids(records)
-    _check_field_entries(field_entries)
+    _check_field_entries(field_entries, records)
 
     _check_approval(records, field_entries)
     products = [_to_product(record) for record in records]
@@ -150,11 +171,17 @@ def _check_top_level(data: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 def _check_record(index: int, record: dict[str, Any]) -> None:
     where = f"record {index}"
     missing = set(DATA_KEYS) - set(record)
-    extra = set(record) - set(DATA_KEYS)
+    extra = set(record) - set(DATA_KEYS) - set(OPTIONAL_KEYS)
     if missing or extra:
         raise _invalid(
-            f"{where} must have exactly the 17 data keys "
-            f"(missing: {sorted(missing)}, extra: {sorted(extra)})"
+            f"{where} must have exactly the 17 data keys, optionally plus the 3 "
+            f"after-first-use keys (missing: {sorted(missing)}, extra: {sorted(extra)})"
+        )
+    optional_present = [key for key in OPTIONAL_KEYS if key in record]
+    if optional_present and len(optional_present) != len(OPTIONAL_KEYS):
+        raise _invalid(
+            f"{where} must carry all 3 after-first-use keys or none "
+            f"(has only: {optional_present})"
         )
 
     for key in REQUIRED_TEXT_KEYS:
@@ -177,6 +204,9 @@ def _check_record(index: int, record: dict[str, Any]) -> None:
                 f"{where}: '{key}' does not appear exactly inside 'storage_statement'"
             )
 
+    if optional_present:
+        _check_after_first_use(where, record)
+
     if not record["label_url"].startswith("https://"):
         raise _invalid(f"{where}: 'label_url' must start with https://")
 
@@ -189,6 +219,31 @@ def _check_record(index: int, record: dict[str, Any]) -> None:
         raise _invalid(f"{where}: 'effective_until' is before 'effective_from'")
 
 
+def _check_after_first_use(where: str, record: dict[str, Any]) -> None:
+    """The group's own rules. Excerpts are checked against its own statement only."""
+    statement = record[AFTER_FIRST_USE_STATEMENT]
+    if (
+        not isinstance(statement, str)
+        or not statement
+        or statement != statement.strip()
+    ):
+        raise _invalid(
+            f"{where}: '{AFTER_FIRST_USE_STATEMENT}' must be non-empty text with no "
+            "leading or trailing whitespace"
+        )
+    for key in AFTER_FIRST_USE_EXCERPT_KEYS:
+        value = record[key]
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value:
+            raise _invalid(f"{where}: '{key}' must be non-empty text or null")
+        if value not in statement:
+            raise _invalid(
+                f"{where}: '{key}' does not appear exactly inside "
+                f"'{AFTER_FIRST_USE_STATEMENT}'"
+            )
+
+
 def _check_unique_ids(records: list[dict[str, Any]]) -> None:
     seen: set[str] = set()
     for record in records:
@@ -198,12 +253,20 @@ def _check_unique_ids(records: list[dict[str, Any]]) -> None:
         seen.add(product_id)
 
 
-def _check_field_entries(field_entries: dict[str, Any]) -> None:
-    missing = set(DATA_KEYS) - set(field_entries)
-    extra = set(field_entries) - set(DATA_KEYS)
+def _check_field_entries(
+    field_entries: dict[str, Any], records: list[dict[str, Any]]
+) -> None:
+    # The 17 data keys, plus each optional key that at least one record carries.
+    used_optional = {
+        key for record in records for key in OPTIONAL_KEYS if key in record
+    }
+    expected = set(DATA_KEYS) | used_optional
+    missing = expected - set(field_entries)
+    extra = set(field_entries) - expected
     if missing or extra:
         raise _invalid(
-            "'field_entries' must have exactly the 17 data keys "
+            "'field_entries' must have exactly the 17 data keys plus each "
+            "after-first-use key a record carries "
             f"(missing: {sorted(missing)}, extra: {sorted(extra)})"
         )
     for key, entry in field_entries.items():
@@ -297,7 +360,7 @@ def _to_product(record: dict[str, Any]) -> Product:
     if last_verified is None:  # unreachable: the approval check passed
         raise DataFileError("entry_not_approved", f"{where} has no approval date")
     return Product(
-        display={key: record[key] for key in DISPLAY_KEYS},
+        display={key: record.get(key) for key in RESULT_KEYS},
         product_id=record["product_id"],
         brand_name=record["brand_name"],
         generic_name=record["generic_name"],

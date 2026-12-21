@@ -158,9 +158,17 @@ def test_backend_code_never_names_the_data_dictionary() -> None:
     assert offenders + templates == []
 
 
-def test_dictionary_scan_would_catch_a_reference() -> None:
-    sample = BACKEND.parent / "tests" / "unit" / "test_copy_matches_dictionary.py"
-    assert any("DATA_DICTIONARY" in text for text in _code_strings(sample))
+def test_dictionary_scan_would_catch_a_reference(tmp_path: Path) -> None:
+    # Negative control for the scan above: a path in code is caught, a mention in
+    # a docstring is not.
+    sample = tmp_path / "sample.py"
+    sample.write_text(
+        '"""Mentions DATA_DICTIONARY.md only in a docstring."""\n'
+        'PATH = "docs/clinical/DATA_DICTIONARY.md"\n',
+        encoding="utf-8",
+    )
+    found = [text for text in _code_strings(sample) if "DATA_DICTIONARY" in text]
+    assert found == ["docs/clinical/DATA_DICTIONARY.md"]
 
 
 def test_templates_autoescape_and_never_mark_values_safe() -> None:
