@@ -217,7 +217,8 @@ def _check_field_entries(field_entries: dict[str, Any]) -> None:
 
 
 def _check_status(where: str, key: str, value: Any) -> None:
-    if value not in STATUSES:
+    # Check the type first: a list or object can't be tested for set membership.
+    if not isinstance(value, str) or value not in STATUSES:
         raise _invalid(f"{where}: '{key}' must be one of {sorted(STATUSES)}")
 
 

@@ -157,3 +157,28 @@ def test_unverified_but_approved_status_is_not_approved(tmp_path: Path) -> None:
     data = _real_data()
     data["records"][0]["entry_verification"] = "UNVERIFIED"
     assert _error_code(tmp_path, data) == "entry_not_approved"
+
+
+# Regression (Codex review of PR #2, P1): a list or object where a status or
+# verification belongs crashed with TypeError instead of data_file_invalid.
+NON_TEXT_VALUES = [["Approved"], {"status": "Approved"}, None, 1]
+
+
+@pytest.mark.parametrize("value", NON_TEXT_VALUES, ids=repr)
+@pytest.mark.parametrize("key", ["entry_status", "entry_verification"])
+def test_non_text_record_approval_value_is_invalid(
+    tmp_path: Path, key: str, value: Any
+) -> None:
+    data = _real_data()
+    data["records"][0][key] = value
+    assert _error_code(tmp_path, data) == "data_file_invalid"
+
+
+@pytest.mark.parametrize("value", NON_TEXT_VALUES, ids=repr)
+@pytest.mark.parametrize("key", ["status", "verification"])
+def test_non_text_field_entry_value_is_invalid(
+    tmp_path: Path, key: str, value: Any
+) -> None:
+    data = _real_data()
+    data["field_entries"]["brand_name"][key] = value
+    assert _error_code(tmp_path, data) == "data_file_invalid"
