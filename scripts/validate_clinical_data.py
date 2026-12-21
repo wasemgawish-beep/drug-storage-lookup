@@ -7,6 +7,11 @@ Checks the project's clinical files are complete and correctly formatted:
   docs/clinical/golden_sets/*.csv    verified scenarios, one file per feature
   docs/clinical/data/*               the approved data files the app reads
 
+It also checks the approval copy: when a JSON data
+file copies approval information from the data dictionary, every copied value
+must equal the dictionary. A mismatch fails the check on every pull request,
+spec pull requests included.
+
 Two ways to run it:
 
   python scripts/validate_clinical_data.py
@@ -316,6 +321,117 @@ def check_data_files(rows: list[dict[str, str]], rep: Report) -> None:
 
 
 # --------------------------------------------------------------------------
+# Approval copy: the data file's copy must equal the data dictionary
+# --------------------------------------------------------------------------
+# Each record copies its product entry (the dictionary row named by product_id).
+RECORD_COPY = {
+    "entry_status": "status",
+    "entry_verification": "verification",
+    "effective_from": "effective_from",
+    "effective_until": "effective_until",
+    "recheck_date": "recheck",
+}
+
+
+def _same_copy(column: str, row_value: str, copy_value: object) -> bool:
+    """Compare one copied value with its dictionary cell, by the column's rule."""
+    if not isinstance(copy_value, str):
+        return False
+    row_value, copy_value = row_value.strip(), copy_value.strip()
+    if column == "status":
+        return row_value.lower() == copy_value.lower()
+    if column == "effective_from":
+        left, right = parse_date(row_value), parse_date(copy_value)
+        return left is not None and left == right
+    if column == "effective_until":
+        if "open" in (row_value.lower(), copy_value.lower()):
+            return row_value.lower() == copy_value.lower()
+        left, right = parse_date(row_value), parse_date(copy_value)
+        return left is not None and left == right
+    if column == "recheck":
+        dates = DATE_RE.findall(row_value)
+        left, right = (parse_date(dates[-1]) if dates else None), parse_date(copy_value)
+        return left is not None and left == right
+    return row_value == copy_value  # verification: exact text
+
+
+def check_approval_copies(rows: list[dict[str, str]], rep: Report) -> None:
+    """Fail when a data file's approval copy differs from the data dictionary.
+
+    Applies to JSON data files that use the copy: a top-level "field_entries"
+    object, or records carrying "entry_status". It does not require approval;
+    Draft values pass as long as both files agree.
+    """
+    if not DATA_DIR.exists():
+        return
+    by_name = {r["field"].strip().lower(): r for r in rows if r["field"]}
+    for path in sorted(DATA_DIR.glob("*.json")):
+        where = f"clinical/data/{path.name}"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue  # already reported by check_data_files
+        if not isinstance(data, dict):
+            continue
+        records = data.get("records", [])
+        if not isinstance(records, list):
+            continue
+        records = [r for r in records if isinstance(r, dict)]
+        entries = data.get("field_entries")
+        uses_copy = entries is not None or any("entry_status" in r for r in records)
+        if not uses_copy:
+            continue
+        if not isinstance(entries, dict):
+            rep.error(
+                where,
+                'uses the approval copy but has no "field_entries" object copying '
+                "each field entry's Status and Verification.",
+            )
+            entries = {}
+
+        for record in records:
+            pid = record.get("product_id")
+            if not isinstance(pid, str) or not pid.strip():
+                rep.error(
+                    where, "a record has no product_id, so its copy can't be checked."
+                )
+                continue
+            row = by_name.get(pid.strip().lower())
+            if row is None:
+                rep.error(
+                    where,
+                    f'record "{pid}" has no product entry in the data dictionary.',
+                )
+                continue
+            for key, column in RECORD_COPY.items():
+                if key not in record:
+                    rep.error(where, f'record "{pid}" has no "{key}" copy.')
+                elif not _same_copy(column, row[column], record[key]):
+                    rep.error(
+                        where,
+                        f'record "{pid}" {key} differs from its data dictionary entry. '
+                        "Change both files in the same commit.",
+                    )
+
+        keys = {k for r in records for k in r} | set(entries)
+        for key in sorted(keys):
+            row = by_name.get(key.lower())
+            if row is None:
+                continue  # reported by check_data_files for record keys
+            entry = entries.get(key)
+            if not isinstance(entry, dict):
+                rep.error(where, f'field "{key}" has no copy in field_entries.')
+                continue
+            for column in ("status", "verification"):
+                if not _same_copy(column, row[column], entry.get(column)):
+                    rep.error(
+                        where,
+                        f'field_entries["{key}"] {column} differs from the data dictionary. '
+                        "Change both files in the same commit.",
+                    )
+
+
+# --------------------------------------------------------------------------
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -328,13 +444,18 @@ def main() -> int:
     )
     parser.add_argument("--today", help=argparse.SUPPRESS)  # for testing only
     args = parser.parse_args()
-    today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
+    today = (
+        dt.date.fromisoformat(args.today)
+        if args.today
+        else dt.datetime.now().astimezone().date()
+    )
 
     rep = Report()
     rows = read_dictionary(rep)
     check_dictionary(rows, rep, today, args.expiring_within)
     check_golden_sets(rep)
     check_data_files(rows, rep)
+    check_approval_copies(rows, rep)
 
     if not CLINICAL.exists():
         print("No docs/clinical/ folder yet — nothing to check.")
