@@ -352,8 +352,9 @@ copied approval is not Approved are never served: the app does not start
   `after_first_use_statement` (for example `15°C to 30°C`). The JSON and
   the page show the new excerpt.
 - VE-3: Eliquis unchanged. The full Eliquis acceptance suite passes with
-  the pen record present. AC-5 is as amended, and GS-013 is as changed in
-  the data pull request.
+  the pen record present. AC-5 and AC-8 are as amended (AC-8's test data
+  keeps only the `field_entries` its records use), and GS-013 is as changed
+  in the data pull request.
 
 ## Scope boundary
 - In scope: one pen record covering all three pen presentations, storage
@@ -445,7 +446,10 @@ golden set are verified at Gate 2 in the data pull request (Q12).
     `semaglutide`;
   - AC-18 allows the optional keys;
   - the interface notes the three `null` keys;
-  - GS-013 changes in the data pull request.
+  - GS-013 changes in the data pull request;
+  - added after Codex round 2: AC-8's test data keeps only the
+    `field_entries` its records use. The Test Author updates the AC-5 and
+    AC-8 tests in pull request 2.
 - **Q12: agreed.**
   - The three field definitions are to be approved in this pull request,
     after this revision.

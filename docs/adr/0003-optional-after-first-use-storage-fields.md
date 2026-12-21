@@ -150,9 +150,14 @@ first use."
 2. **Code pull request** for `docs/specs/after-first-use-storage.md`:
    - the Test Author's tests, which use only structural copies of the
      Eliquis record;
-   - the amended Eliquis AC-5 test;
+   - the Test Author's updates to the Eliquis acceptance tests for amended
+     AC-5 and amended AC-8. AC-8's test data keeps only the
+     `field_entries` its records use;
    - the loader, page, and API changes.
-3. **Data spec pull request:** the Ozempic pen record and its 3
+
+   All of this lands before pull request 3 adds the pen data.
+3. **Data spec pull request:** the Ozempic pen record (appended after
+   `eliquis-tablet`, so `records[0]` stays Eliquis) and its 3
    `field_entries` copies go into `storage.json`. Eliquis golden-set row
    GS-013 changes to `found`. The Founder verifies the Ozempic golden set.
 4. **Test pull request** for `docs/specs/ozempic-pen-storage.md`: the Test

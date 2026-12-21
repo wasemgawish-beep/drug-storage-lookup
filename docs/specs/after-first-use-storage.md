@@ -66,15 +66,24 @@ Definitions used below (in addition to those in
 - **The Eliquis record**: the record whose `product_id` is
   `eliquis-tablet`. Its "current date" and date preconditions are as
   defined in the Eliquis spec.
-- **The Eliquis-only data file**: built inside the test from
-  `storage.json`, by structural changes only:
-  - `records` holds only the Eliquis record, exactly as in the file;
-  - `field_entries` holds only the 17 data keys' entries, exactly as in the
-    file.
+- **The Eliquis-only data file**: built inside the test by **filtering**
+  `storage.json`, never by using it whole:
+  - `records`: keep only the record whose `product_id` is
+    `eliquis-tablet`, unchanged. Drop every other record (after the data
+    pull request, `ozempic-pen`).
+  - `field_entries`: keep only the entries whose key is one of the 17 data
+    keys, unchanged. Drop every other entry (after the data pull request,
+    the three after-first-use entries).
 
-  It equals today's `storage.json`. It stays an Eliquis-only file after
-  the data pull request adds the pen record and its three `field_entries`.
-  No AC in this spec depends on which other records the live file holds.
+  Today this equals `storage.json`. After the data pull request it is
+  still exactly the same Eliquis-only file. No AC in this spec depends on
+  which other records or entries the live file holds.
+- **Rule for every test file in this spec:** `field_entries` must hold
+  exactly the 17 data keys plus each optional key that at least one record
+  in that file carries. A test that adds an optional key to a record also
+  adds its `field_entries` entry. A test that removes the last record
+  carrying an optional key also removes that entry. The only exceptions
+  are the AC-9 cases that break this rule on purpose.
 - **The test copy**: built inside the test, starting from the Eliquis-only
   data file, by structural changes only:
   - an exact copy of the Eliquis record with `product_id` `test-copy-a`;
@@ -83,9 +92,11 @@ Definitions used below (in addition to those in
     `storage_temperature_range`;
   - `after_first_use_duration` set to `null`.
 
-  `field_entries` gains the 3 optional keys, each an exact copy of the
-  existing `field_entries["storage_statement"]` value. The data file holds
-  the Eliquis record and the test copy.
+  `field_entries` gains exactly the 3 optional keys, each an exact copy of
+  the Eliquis-only file's `field_entries["storage_statement"]` value. It is
+  never taken from the live file's own after-first-use entries, which
+  exist only after the data pull request. The data file holds exactly two
+  records: the Eliquis record and the test copy.
   - This is a structural fixture, like Eliquis AC-8's `test-copy-a`. The
     values are not a clinical claim about any product, and the fixture is
     never served outside tests.
@@ -167,9 +178,14 @@ Definitions used below (in addition to those in
 - AC-9: Each case uses `start_app` and expects `started` `False`, `client`
   `None`, and `error_code` `data_file_invalid`. Every case starts from the
   test copy data file and makes one change:
-  - **Partial group.** Remove any one of the 3 optional keys from
-    `test-copy-a` (3 cases). Or add only `after_first_use_duration` (value
-    `null`) to the Eliquis record.
+  - **Partial group.** Each case keeps `field_entries` consistent with the
+    records, so that only the group rule is broken:
+    - remove one of the 3 optional keys from `test-copy-a`, and remove
+      its `field_entries` entry too (3 cases);
+    - starting from the Eliquis-only data file, add only
+      `after_first_use_duration` (value `null`) to the Eliquis record, and
+      add its `field_entries` entry (a copy of
+      `field_entries["storage_statement"]`).
   - **Statement.** `after_first_use_statement` is `null`, `""`, a number,
     or has a leading or trailing space.
   - **Excerpt fields.** `after_first_use_temperature_range` or
@@ -194,8 +210,6 @@ Definitions used below (in addition to those in
       one of the 3 optional keys (a copy of
       `field_entries["storage_statement"]`). An optional key that no record
       uses is not allowed.
-  - The partial-group case "add only `after_first_use_duration` to the
-    Eliquis record" also starts from the Eliquis-only data file.
   - **Unknown keys are still refused.** Eliquis AC-18's `extra_key` and
     `unexpected_key` cases are unchanged.
 - AC-10: Approval. With the test copy data file, set
@@ -342,8 +356,10 @@ after-first-use values too, and they are still shown (AC-8).
 - VE-1: Eliquis regression. The full Eliquis acceptance suite passes
   against the new code and whatever `storage.json` is on `main` at the
   time: Eliquis only in the code pull request, Eliquis plus the pen after
-  the data pull request. AC-5 of that suite is as amended in this pull
-  request (`Wegovy` and `Rybelsus` replace `Ozempic` and `semaglutide`).
+  the data pull request. AC-5 and AC-8 of that suite are as amended in
+  this pull request: `Wegovy` and `Rybelsus` replace `Ozempic` and
+  `semaglutide`, and AC-8's test data keeps only the `field_entries` its
+  records use.
 - VE-2: The new values come from the data file, not code. With
   `start_app`, change only the test copy's
   `after_first_use_temperature_range` to another exact excerpt of its
@@ -405,8 +421,18 @@ Gate 2 in this pull request.
 - **Q1, delivery order: agreed.** Four pull requests, in this order, with
   two specs (ADR-0003, Consequences):
   1. this spec pull request, which leaves `storage.json` unchanged;
-  2. the code pull request for this spec;
-  3. a data spec pull request that adds the Ozempic record;
+  2. the code pull request for this spec. In this pull request the Test
+     Author:
+     - writes this spec's acceptance tests;
+     - updates the Eliquis acceptance tests for amended AC-5 and amended
+       AC-8. AC-8's test data must keep only the `field_entries` its
+       records use.
+
+     The Engineer builds the loader, page, and API changes. All of this
+     lands before pull request 3 adds the pen data.
+  3. a data spec pull request that adds the Ozempic record (appended after
+     `eliquis-tablet`, so `records[0]` stays Eliquis) and its three
+     `field_entries`, and changes Eliquis GS-013;
   4. the Test Author's pull request for the companion spec.
 
   Why: a record with new keys or a Draft status in `storage.json` stops
@@ -429,6 +455,24 @@ Gate 2 in this pull request.
   - AC-4 to AC-10 now build from the Eliquis-only data file.
   - VE-1 is reworded to run against whatever `storage.json` is on `main`
     at the time.
+- **Codex round 2 P1 (Eliquis AC-8): agreed, per the Founder's
+  instruction, 2026-12-21.**
+  - Eliquis AC-8 is amended so its test data keeps only the
+    `field_entries` its records use. The Test Author's update is added to
+    pull request 2 above.
+  - The rest of the pattern (test data built from the live `records` or
+    `field_entries`) was checked again:
+    - In this spec, the Eliquis-only data file is now defined as a filter
+      of the live file (records by `product_id`, `field_entries` by the 17
+      data keys).
+    - A rule now keeps every test file's `field_entries` consistent with
+      its records.
+    - The AC-9 partial-group cases now adjust `field_entries` so each
+      breaks only the group rule.
+    - The Eliquis spec's other ACs are recorded as checked in its
+      amendment history.
+    - In the Ozempic spec, AC-12 and VE-2 change only the pen record in the
+      full live file, so they still start or refuse as stated.
 
 **`[rules]` items for the Founder:** none required.
 `scripts/validate_clinical_data.py` already requires a `field_entries` copy

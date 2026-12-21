@@ -17,22 +17,50 @@
     `docs/specs/after-first-use-storage.md`.
   - Interface contract: `ProductResult` also carries three after-first-use
     keys, which are `null` for Eliquis.
+  - AC-8 (added after Codex round 2 P1 on PR #4, Founder's instruction):
+    its test data file keeps only the `field_entries` its records use, the
+    17 data keys. Without this, once the pen data lands, the three
+    after-first-use entries would stay with no record using them, start-up
+    would refuse the file, and AC-8's expected successful start would
+    fail.
+    - The Test Author updates this test, together with the AC-5 test, in
+      the companion code pull request (pull request 2), before the pen data
+      lands (pull request 3).
+  - **Data-file constraint used by these tests:** the Ozempic pen record is
+    appended after `eliquis-tablet`. `records[0]` stays `eliquis-tablet` in
+    `storage.json` before and after the data pull request.
   - Golden-set row GS-013 is unchanged here. It changes to `found` in the
     later data pull request that adds the Ozempic pen record.
   - The Founder agreed to this amendment on 2026-12-21 (ozempic-pen-storage
     Q11). It still needs re-approval of the spec, which sets Status back
     to Approved.
-  - **Dependence on the live data file, checked 2026-12-21** (the Codex P1
-    pattern on PR #4). These ACs do not assume `storage.json` holds only
-    Eliquis:
-    - The AC-18 cases change `records[0]`, which stays `eliquis-tablet`
-      after the data pull request (the pen is appended as `records[1]`).
-      Each case still fails for the same reason with the pen record
-      present.
-    - AC-8 replaces `records` with its own two records.
-    - Every other AC selects the record by `product_id`.
-    - The only data-dependent item is GS-013, which the data pull request
-      changes.
+  - **Dependence on the live data file, checked again 2026-12-21** (Codex
+    P1, rounds 1 and 2, on PR #4). For each AC whose test builds data from
+    the live `records` or `field_entries`, after the pen data lands (pen
+    record valid and Approved, three extra `field_entries`):
+    - **AC-8:** it was broken, and is fixed by the amendment above. It kept
+      the live `field_entries` while replacing the records. (The earlier
+      check missed the `field_entries`.)
+    - **AC-13** (after the end date; combined reasons): changes only
+      `eliquis-tablet`'s `effective_until` in the full live file. The pen
+      record and its three entries stay together and valid, so the app
+      still starts. The tests query only `ELIQUIS`. Still valid.
+    - **AC-18 data-file and approval cases:** each changes `records[0]` or
+      one core `field_entries` value in the full live file, and expects a
+      refusal. Each still refuses for the same reason with the pen at
+      `records[1]`, because the pen record is valid and the extra entries
+      are used by it. Cases that refuse regardless (invalid JSON, top-level
+      shape, empty records) are unaffected. The start-up check order case
+      is also unaffected. All valid, given the constraint above
+      (`records[0]` is `eliquis-tablet`).
+    - **VE-2 and VE-6:** change only `eliquis-tablet` in the full live
+      file, by `product_id`, and expect a start (or `entry_not_approved`).
+      Still valid for the same reason as AC-13.
+    - **`start_app()` with no data** (AC-16, AC-17, AC-18 start, VE-4,
+      VE-6) writes the live file unchanged, which is valid with or without
+      the pen.
+    - **Golden set:** found by `product_id`. GS-013 changes in the data
+      pull request.
   - The validator comparison (item (a) under "Constraints and
     non-negotiables in play") landed in the Founder's rules pull request #3
     on 2026-12-21. The interim unit test from item (b) is now redundant,
@@ -194,8 +222,21 @@ Definitions used below:
   the text `Traceback` or `File "`.
 - AC-8: The results list holds every matching product, each once, ordered
   by `product_id` ascending.
-  - Test setup: use `start_app` with a data file holding the record plus an
-    exact copy of it whose `product_id` is `test-copy-a`.
+  - Test setup: use `start_app` with a data file built from `storage.json`
+    by structural changes only (amended 2026-12-21):
+    - `records` holds exactly two records: the record, and an exact copy
+      of it whose `product_id` is `test-copy-a`. No other record from the
+      file is kept.
+    - `field_entries` holds only the entries for the 17 data keys, copied
+      unchanged from the file. Any other entry in the file is dropped,
+      because no record in this test file uses it, and `field_entries` may
+      hold only the keys its records use
+      (`docs/specs/after-first-use-storage.md`). Today the file has no
+      other entries. After the Ozempic data pull request it also has the
+      three after-first-use entries.
+
+    So this setup gives the same test file before and after the pen data
+    lands.
   - Then `name=apixaban` returns `found` with exactly two results:
     - their `product_id`s are `["eliquis-tablet", "test-copy-a"]`, in that
       order;
