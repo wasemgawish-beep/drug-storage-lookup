@@ -1,16 +1,19 @@
 # ADR-0003: Optional after-first-use storage fields on a product record
-- Status: Proposed
+- Status: Accepted (Founder, 2026-12-21)
 - Date: 2026-12-21
 
-The Founder agreed to the decisions behind this ADR on 2026-12-21, on spec
-PR #4:
-- Q1: four pull requests, two specs;
-- Q2: the three keys always appear, `null` for Eliquis;
-- Q3: nothing new is shown when a product has none;
-- Q4: three fields.
-
-The Status stays Proposed until the Founder approves
-`docs/specs/after-first-use-storage.md`.
+## Revision history
+- 2026-12-21, Proposed. The Founder agreed to the decisions behind this ADR
+  on spec PR #4:
+  - Q1: four pull requests, two specs;
+  - Q2: the three keys always appear, `null` for Eliquis;
+  - Q3: nothing new is shown when a product has none;
+  - Q4: three fields.
+- 2026-12-21, **Accepted.** The Founder approved this ADR, together with
+  `docs/specs/after-first-use-storage.md` and
+  `docs/specs/ozempic-pen-storage.md` (Gate 1): "I approve, as Founder,
+  2026-12-21." The Delivery-order text below was revised on PR #4 before
+  acceptance, adding the Eliquis AC-8 test update to pull request 2.
 
 ## Decision
 A product record may carry storage after first use as **three optional

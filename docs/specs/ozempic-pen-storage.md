@@ -1,10 +1,11 @@
 # Spec: Ozempic (semaglutide) injection pen storage
-- Status: Draft
+- Status: Approved by Founder (2026-12-21)
+- Approval scope: this approval covers the spec (Gate 1) only. The `ozempic-pen` product entry, all of its clinical values, and the Ozempic golden set stay Draft / UNVERIFIED until the Founder verifies them at Gate 2 in the data pull request (Q12, Q16).
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
 - Risk level: 1 — Low: a reference lookup showing public FDA label storage statements (before and after first use), with no PHI and no patient-specific calculation or recommendation.
   (charter Section 4a; confirmed by the Founder 2026-12-21, on spec PR #4, Q13)
-- Depends on: `docs/specs/after-first-use-storage.md` (the contract change) and ADR-0003 (Proposed)
+- Depends on: `docs/specs/after-first-use-storage.md` (the contract change) and ADR-0003 (Accepted by Founder 2026-12-21)
 
 ## Objective
 Add the **OZEMPIC (semaglutide) injection pen** to the storage lookup. It
@@ -412,8 +413,11 @@ None remain in this pull request. The Founder decided Q5 to Q15 on
 `docs/specs/after-first-use-storage.md`). Q16 is deferred to the data pull
 request.
 
-The spec still needs the Founder's Gate 1 approval. Its clinical values and
-golden set are verified at Gate 2 in the data pull request (Q12).
+The Founder approved this spec (Gate 1) on 2026-12-21: "I approve, as
+Founder, 2026-12-21." That approval does not cover the `ozempic-pen`
+product entry, its clinical values, or the golden set. Those stay Draft /
+UNVERIFIED until the Founder verifies them at Gate 2 in the data pull
+request (Q12).
 
 **Decisions recorded (Founder, 2026-12-21):**
 - **Q5: one record, `ozempic-pen`,** for all three pens. Section 16 gives
@@ -451,8 +455,8 @@ golden set are verified at Gate 2 in the data pull request (Q12).
     `field_entries` its records use. The Test Author updates the AC-5 and
     AC-8 tests in pull request 2.
 - **Q12: agreed.**
-  - The three field definitions are to be approved in this pull request,
-    after this revision.
+  - The three field definitions were approved in this pull request
+    (Gate 2, Founder 2026-12-21).
   - The pen's values and this golden set are verified in the data pull
     request.
 - **Q13: risk level 1, confirmed.**

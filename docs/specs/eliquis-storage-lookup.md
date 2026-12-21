@@ -1,12 +1,14 @@
 # Spec: Eliquis storage lookup (tracer bullet)
-- Status: Draft (amendment of 2026-12-21 pending Founder re-approval; first approved by Founder 2026-12-20)
+- Status: Approved by Founder (2026-12-21) — first approved 2026-12-20; re-approved as amended 2026-12-21
 - Track: New app
 - Data classification: Public / no PHI (confirmed by the Founder 2026-12-20)
 - Risk level: 1 — Low: a reference lookup that shows public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation (confirmed by the Founder 2026-12-20).
   (charter Section 4a; Architect proposes, Founder confirms)
 
 ## Amendment history
-- **2026-12-21 (Draft, pending re-approval):** made for
+- **2026-12-21, re-approved by the Founder (Wasem Gawish, PharmD,
+  2026-12-21) as amended** (AC-5, AC-8, AC-18 key rules, interface note).
+  Made for
   `docs/specs/ozempic-pen-storage.md` (Q11) and
   `docs/specs/after-first-use-storage.md`. Nothing about how Eliquis is
   matched, stored, checked, or shown on the page changes.
@@ -32,8 +34,8 @@
   - Golden-set row GS-013 is unchanged here. It changes to `found` in the
     later data pull request that adds the Ozempic pen record.
   - The Founder agreed to this amendment on 2026-12-21 (ozempic-pen-storage
-    Q11). It still needs re-approval of the spec, which sets Status back
-    to Approved.
+    Q11) and re-approved the amended spec the same day. Status is Approved
+    again.
   - **Dependence on the live data file, checked again 2026-12-21** (Codex
     P1, rounds 1 and 2, on PR #4). For each AC whose test builds data from
     the live `records` or `field_entries`, after the pen data lands (pen

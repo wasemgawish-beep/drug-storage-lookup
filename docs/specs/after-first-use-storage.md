@@ -1,11 +1,11 @@
 # Spec: After-first-use storage fields (contract change)
-- Status: Draft
+- Status: Approved by Founder (2026-12-21)
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
 - Risk level: 1 — Low: adds display of public FDA label text to a reference lookup, with no PHI and no patient-specific calculation or recommendation, and no change to matching.
   (charter Section 4a; level and data classification confirmed by the Founder 2026-12-21, on spec PR #4)
 - Companion spec: `docs/specs/ozempic-pen-storage.md` (the first product to use these fields)
-- Decision record: ADR-0003 (Proposed)
+- Decision record: ADR-0003 (Accepted by Founder 2026-12-21)
 
 ## Objective
 Let a product record carry its label's **storage after first use**, and show
@@ -315,8 +315,10 @@ Unchanged. The changes stay inside the sensitive zones in
 - `after_first_use_temperature_range`;
 - `after_first_use_duration`.
 
-All three are Draft and UNVERIFIED until the Founder approves them at Gate 2
-in this pull request (Q12, agreed 2026-12-21). The first values come with
+All three are Approved by Founder 2026-12-21 (Gate 2, Q12) in
+`DATA_DICTIONARY.md`. Their `field_entries` copies are not yet in
+`storage.json`, because no record uses these keys yet. The copies go in
+with the pen record in the data pull request. The first values come with
 `docs/specs/ozempic-pen-storage.md`.
 
 **When a value is past its re-check date or outside its effective dates:**
@@ -413,9 +415,9 @@ accepting the Architect's proposals. They are recorded in
 
 ## Open questions for the Founder
 None remain. The Founder decided Q1 to Q4 on 2026-12-21, on spec PR #4. The
-companion spec's questions use the same numbering. The spec itself still
-needs the Founder's Gate 1 approval, and the three field definitions need
-Gate 2 in this pull request.
+companion spec's questions use the same numbering. The Founder approved
+this spec (Gate 1) and the three field definitions (Gate 2) on 2026-12-21:
+"I approve, as Founder, 2026-12-21."
 
 **Decisions recorded (Founder, 2026-12-21):**
 - **Q1, delivery order: agreed.** Four pull requests, in this order, with
