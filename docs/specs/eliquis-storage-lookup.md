@@ -1,5 +1,5 @@
 # Spec: Eliquis storage lookup (tracer bullet)
-- Status: Draft
+- Status: Approved by Founder (2026-12-20)
 - Track: New app
 - Data classification: Public / no PHI (confirmed by the Founder 2026-12-20)
 - Risk level: 1 — Low: a reference lookup that shows public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation (confirmed by the Founder 2026-12-20).
@@ -542,8 +542,8 @@ automatic checks, not the app, compare them.
   templates.
 
 ## Clinical content
-Data dictionary entries used. They are **Draft / UNVERIFIED** in both the
-dictionary and the `storage.json` copy until the Founder approves the spec.
+Data dictionary entries used. All are **Approved by Founder 2026-12-20**
+(Gate 2), in both the dictionary and the `storage.json` copy.
 The Founder checked the storage values against DailyMed version 39 (Revised
 8/2026), Section 16, on 2026-12-20.
 
@@ -562,8 +562,8 @@ The Founder checked the storage values against DailyMed version 39 (Revised
 | protect_from_moisture | Field | `null` (label's Section 16 is silent) |
 | label_url | Field | `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0` |
 | label_version | Field | `DailyMed SPL version 39 (effective 2026-08-17); label Revised: 8/2026` |
-| entry_status | Field (copy) | `Draft` (becomes `Approved` at spec approval, in both files) |
-| entry_verification | Field (copy) | `UNVERIFIED` (becomes `Approved by Founder YYYY-MM-DD`) |
+| entry_status | Field (copy) | `Approved` |
+| entry_verification | Field (copy) | `Approved by Founder 2026-12-20` |
 | effective_from | Field (copy) | `2026-08-17` |
 | effective_until | Field (copy) | `open` |
 | recheck_date | Field (copy) | `2027-03-20` |
@@ -787,7 +787,9 @@ All decisions made on 2026-12-20 are recorded in the sections above:
 - risk level and data classification;
 - re-check cadence and product scope.
 
-No open questions remain except the spec approval itself.
+No open questions remain. The Founder approved this spec (Gate 1) and the
+Eliquis clinical values and all 17 golden-set rows (Gate 2): "Wasem Gawish,
+PharmD, 2026-12-20."
 
 **`[rules]` items for the Founder (not blocking this spec):**
 - Extend `scripts/validate_clinical_data.py` with the copy-vs-dictionary
