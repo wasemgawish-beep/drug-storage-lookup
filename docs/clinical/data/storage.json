@@ -1,0 +1,42 @@
+{
+  "field_entries": {
+    "product_id": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "brand_name": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "generic_name": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "dosage_form": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "storage_statement": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "storage_temperature_range": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "storage_excursion": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "do_not_freeze": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "protect_from_light": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "protect_from_moisture": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "label_url": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "label_version": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "entry_status": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "entry_verification": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "effective_from": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "effective_until": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "recheck_date": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" }
+  },
+  "records": [
+    {
+      "product_id": "eliquis-tablet",
+      "brand_name": "ELIQUIS",
+      "generic_name": "apixaban",
+      "dosage_form": "tablet, film coated",
+      "storage_statement": "Store ELIQUIS and ELIQUIS SPRINKLE at 20°C to 25°C (68°F to 77°F); excursions permitted between 15°C to 30°C (59°F to 86°F) [see USP Controlled Room Temperature].",
+      "storage_temperature_range": "20°C to 25°C (68°F to 77°F)",
+      "storage_excursion": "excursions permitted between 15°C to 30°C (59°F to 86°F)",
+      "do_not_freeze": null,
+      "protect_from_light": null,
+      "protect_from_moisture": null,
+      "label_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0",
+      "label_version": "DailyMed SPL version 39 (effective 2026-08-17); label Revised: 8/2026",
+      "entry_status": "Approved",
+      "entry_verification": "Approved by Founder 2026-12-20",
+      "effective_from": "2026-08-17",
+      "effective_until": "open",
+      "recheck_date": "2027-03-20"
+    }
+  ]
+}
