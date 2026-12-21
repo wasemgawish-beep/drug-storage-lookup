@@ -19,6 +19,25 @@
     keys, which are `null` for Eliquis.
   - Golden-set row GS-013 is unchanged here. It changes to `found` in the
     later data pull request that adds the Ozempic pen record.
+  - The Founder agreed to this amendment on 2026-12-21 (ozempic-pen-storage
+    Q11). It still needs re-approval of the spec, which sets Status back
+    to Approved.
+  - **Dependence on the live data file, checked 2026-12-21** (the Codex P1
+    pattern on PR #4). These ACs do not assume `storage.json` holds only
+    Eliquis:
+    - The AC-18 cases change `records[0]`, which stays `eliquis-tablet`
+      after the data pull request (the pen is appended as `records[1]`).
+      Each case still fails for the same reason with the pen record
+      present.
+    - AC-8 replaces `records` with its own two records.
+    - Every other AC selects the record by `product_id`.
+    - The only data-dependent item is GS-013, which the data pull request
+      changes.
+  - The validator comparison (item (a) under "Constraints and
+    non-negotiables in play") landed in the Founder's rules pull request #3
+    on 2026-12-21. The interim unit test from item (b) is now redundant,
+    and its removal will be proposed in the next code pull request. Items
+    (a) to (c) are kept below as history.
 
 ## Objective
 A user (the Founder) types a brand or generic name and sees how the unopened

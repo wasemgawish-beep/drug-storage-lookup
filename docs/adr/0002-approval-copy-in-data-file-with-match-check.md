@@ -13,6 +13,15 @@
     (Q10: yes).
   - The `dictionary_mismatch`, `dictionary_missing`, and
     `dictionary_invalid` start-up codes are removed.
+- **2026-12-21, item (a) landed.** The Founder's rules pull request #3 made
+  `scripts/validate_clinical_data.py` compare the approval copy with the
+  dictionary, on every pull request including spec pull requests.
+  - Gap (c) is closed.
+  - The interim unit test from item (b),
+    `tests/unit/test_copy_matches_dictionary.py`, is now redundant. Its
+    removal will be proposed in the next code pull request
+    (`docs/specs/after-first-use-storage.md`).
+  - Items (a) to (c) under Consequences are kept below as history.
 
 ## Decision
 The app reads clinical values, approval status, and freshness dates only from

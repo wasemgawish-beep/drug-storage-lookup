@@ -2,8 +2,15 @@
 - Status: Proposed
 - Date: 2026-12-21
 
-This ADR is a proposal. It becomes Accepted only when the Founder approves
-`docs/specs/after-first-use-storage.md` (spec open questions Q1 to Q4).
+The Founder agreed to the decisions behind this ADR on 2026-12-21, on spec
+PR #4:
+- Q1: four pull requests, two specs;
+- Q2: the three keys always appear, `null` for Eliquis;
+- Q3: nothing new is shown when a product has none;
+- Q4: three fields.
+
+The Status stays Proposed until the Founder approves
+`docs/specs/after-first-use-storage.md`.
 
 ## Decision
 A product record may carry storage after first use as **three optional

@@ -27,7 +27,7 @@ for every entry; the Owner opens the source and verifies it before approving.
 | after_first_use_statement | The complete storage statement for the product after its first use (for a pen: after the first injection), copied character for character from Section 16 of the label. Shown under "Storage after first use:". Optional: present only for products whose label gives a separate after-first-use storage paragraph. | Optional group key (ADR-0003): a record has all three after_first_use_* keys or none. When present: non-empty text, copied exactly from the label, no leading or trailing spaces, never null, never paraphrased. When absent the API returns null, meaning the label gives no separate after-first-use storage; it never means "store the same as unopened" or "no limit." | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Proposed). Each value cites its product entry | 2026-12-21 | open | Draft | UNVERIFIED | not needed: defines a format, not a fact about a product; the value is re-checked on its product entry |
 | after_first_use_temperature_range | The storage temperature (or temperatures) after first use, as worded in the after-first-use statement. Shown under "Temperature after first use:". | Optional group key (ADR-0003). When the group is present: text that appears exactly, character for character, inside the same record's after_first_use_statement (never checked against storage_statement), or null when that statement gives no temperature. No numbers are parsed or converted. | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Proposed). Each value cites its product entry | 2026-12-21 | open | Draft | UNVERIFIED | not needed: defines a format; the value is re-checked on its product entry |
 | after_first_use_duration | How long the label says the product can be stored after first use, as worded in the after-first-use statement (for example a number of days). Shown under "Storage period after first use:". The app never computes a date from it. | Optional group key (ADR-0003). When the group is present: text that appears exactly inside the same record's after_first_use_statement, or null when that statement gives no period. Null never means "no limit." | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Proposed). Each value cites its product entry | 2026-12-21 | open | Draft | UNVERIFIED | not needed: defines a format; the value is re-checked on its product entry |
-| ozempic-pen | Product entry for OZEMPIC (semaglutide) injection, solution, single-patient-use pens (all three pen presentations on the label: 2 mg/3 mL, 4 mg/3 mL, 8 mg/3 mL). Not the single-dose prefilled syringes on the same label, and not Ozempic tablets (separate label). Covers the record in storage.json whose product_id is ozempic-pen, once the data pull request adds it. Its storage_* values come from the label's "Prior to first use" paragraph (the unopened pen) and its after_first_use_* values from the "After first use" paragraph, both in Section 16 "Recommended Storage Conditions for OZEMPIC". This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-pen (added by the data pull request; none before it) | FDA label on DailyMed: OZEMPIC- semaglutide injection, solution (Novo Nordisk Pharmaceutical Industries, LP; same label also covers single-dose prefilled syringes). SET ID adec4fd2-6858-4c99-91d4-531f5f2a2d79, SPL version 20, effective 2026-06-01, published on DailyMed 2026-06-10, label highlights "Revised: 5/2026". Section 16, How Supplied/Storage and Handling, "Recommended Storage Conditions for OZEMPIC", single-patient-use pens. https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79 (verbatim quote below the table) | 2026-06-01 | open | Draft | UNVERIFIED | Every 30 days (this label had three versions in 2026: SPL 18 January, 19 May, 20 June; the brief flags semaglutide labeling changes). Next: 2027-01-20 |
+| ozempic-pen | Product entry for OZEMPIC (semaglutide) injection, solution, single-patient-use pens (all three pen presentations on the label: 2 mg/3 mL, 4 mg/3 mL, 8 mg/3 mL). Not the single-dose prefilled syringes on the same label, and not Ozempic tablets (separate label). Covers the record in storage.json whose product_id is ozempic-pen, once the data pull request adds it. Its storage_* values come from the label's "Prior to first use" paragraph (the unopened pen) and its after_first_use_* values from the "After first use" paragraph, both in Section 16 "Recommended Storage Conditions for OZEMPIC". This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-pen (added by the data pull request; none before it) | FDA label on DailyMed: OZEMPIC- semaglutide injection, solution (Novo Nordisk Pharmaceutical Industries, LP; same label also covers single-dose prefilled syringes). SET ID adec4fd2-6858-4c99-91d4-531f5f2a2d79, SPL version 20, effective 2026-06-01, published on DailyMed 2026-06-10, label highlights "Revised: 5/2026". Section 16, How Supplied/Storage and Handling, "Recommended Storage Conditions for OZEMPIC", single-patient-use pens. https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79 (verbatim quote below the table) | 2026-06-01 | open | Draft | UNVERIFIED | Every 30 days (this label had three versions in 2026: SPL 18 January, 19 May, 20 June; the brief flags semaglutide labeling changes; Founder decision 2026-12-21, spec Q10). The next date is set to 30 days after the Founder's approval in the data pull request. Provisional, only because this cell needs a date: 2027-01-20 |
 
 ## Source notes (for the Founder's verification)
 
@@ -115,6 +115,9 @@ What the Architect found, for the Founder to confirm against the source:
     temperature 15°C";
   - that the four "Prior to first use" sentences are one paragraph;
   - "Revised: 5/2026".
+
+  The Founder moved this check to the data pull request (spec Q16), where
+  the values are verified at Gate 2.
 - **Proposed values for the ozempic-pen record**, each an exact copy or
   excerpt of the quotes above (spec docs/specs/ozempic-pen-storage.md):
   - brand_name: OZEMPIC
@@ -123,17 +126,30 @@ What the Architect found, for the Founder to confirm against the source:
   - storage_statement: the first paragraph
   - storage_temperature_range: 2°C to 8°C (36°F to 46°F)
   - storage_excursion: null (not stated in the first paragraph)
-  - do_not_freeze: Do not freeze OZEMPIC and do not use OZEMPIC if it has been
-    frozen. (spec Q9)
+  - do_not_freeze: Do not store in the freezer or directly adjacent to the
+    refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if
+    it has been frozen. (Founder decision Q9, 2026-12-21: both sentences, one
+    contiguous excerpt of the first paragraph)
   - protect_from_light: null. "Must be kept in the original carton" is shown in
     the statement but is not interpreted as a light instruction, because the
     label gives no reason for it.
   - protect_from_moisture: null
-  - after_first_use_statement: the second paragraph
+  - after_first_use_statement: the second paragraph followed by the third
+    (needle) paragraph, joined with a single space, both word for word (Founder
+    decision Q8, 2026-12-21). It is the label's two paragraphs exactly, with the
+    paragraph break replaced by one space:
+    "After first use of the OZEMPIC pen, the pen can be stored for 56 days at
+    controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator
+    2°C to 8°C (36°F to 46°F). Do not freeze. Keep the pen cap on when not in
+    use. OZEMPIC should be protected from excessive heat and sunlight. Always
+    remove and safely discard the needle after each injection and store the
+    OZEMPIC pen without an injection needle attached. Always use a new needle
+    for each injection." (Wrapped here for reading. In the record it is one
+    line, with single spaces.)
   - after_first_use_temperature_range: controlled room temperature 15°C to 30°C
-    (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F)
-  - after_first_use_duration: 56 days
-  - The third (needle) paragraph is not used (spec Q8).
+    (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). An excerpt of
+    the second paragraph, so still inside the joined statement.
+  - after_first_use_duration: 56 days. Also still inside the joined statement.
 - **The single-dose prefilled syringes on the same label have different
   storage**, so they are not in the data (spec Q6). As read:
   - "Store the OZEMPIC prefilled syringe refrigerated at 2°C to 8°C (36°F to
@@ -182,9 +198,8 @@ record only when its copied product-entry approval, and the copied approval of
 every field entry, say Approved by Founder.
 
 Comparing the copy with this dictionary is the job of the automatic checks,
-not the app. Until the Founder extends the clinical data validator to do it, a
-unit test in the code pull request does the comparison. See ADR-0002 for the
-gap that remains until then.
+not the app. The clinical data validator has done this since the Founder's
+rules pull request #3 (2026-12-21). See ADR-0002.
 
 Any change to an entry's Status, Verification, or dates must change this table
 and storage.json in the same commit.

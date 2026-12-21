@@ -3,7 +3,7 @@
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
 - Risk level: 1 — Low: adds display of public FDA label text to a reference lookup, with no PHI and no patient-specific calculation or recommendation, and no change to matching.
-  (charter Section 4a; Architect proposes, Founder confirms)
+  (charter Section 4a; level and data classification confirmed by the Founder 2026-12-21, on spec PR #4)
 - Companion spec: `docs/specs/ozempic-pen-storage.md` (the first product to use these fields)
 - Decision record: ADR-0003 (Proposed)
 
@@ -66,8 +66,17 @@ Definitions used below (in addition to those in
 - **The Eliquis record**: the record whose `product_id` is
   `eliquis-tablet`. Its "current date" and date preconditions are as
   defined in the Eliquis spec.
-- **The test copy**: built inside the test, from `storage.json`, by
-  structural changes only:
+- **The Eliquis-only data file**: built inside the test from
+  `storage.json`, by structural changes only:
+  - `records` holds only the Eliquis record, exactly as in the file;
+  - `field_entries` holds only the 17 data keys' entries, exactly as in the
+    file.
+
+  It equals today's `storage.json`. It stays an Eliquis-only file after
+  the data pull request adds the pen record and its three `field_entries`.
+  No AC in this spec depends on which other records the live file holds.
+- **The test copy**: built inside the test, starting from the Eliquis-only
+  data file, by structural changes only:
   - an exact copy of the Eliquis record with `product_id` `test-copy-a`;
   - `after_first_use_statement` set to the copy's own `storage_statement`;
   - `after_first_use_temperature_range` set to the copy's own
@@ -102,10 +111,16 @@ Definitions used below (in addition to those in
   - the Eliquis spec's AC-9 and AC-10 still hold;
   - none of the 3 new page labels appears anywhere in the response's
     visible text.
-- AC-3: `docs/clinical/data/storage.json` still starts, unchanged, with
-  `client`. The Eliquis record has none of the 3 optional keys, and
-  `field_entries` holds exactly the 17 data keys. (This is the state on
-  `main` until the companion data pull request.)
+- AC-3: A data file with no optional keys still starts. With `start_app`
+  and the Eliquis-only data file:
+  - `started` is `True`;
+  - `name=ELIQUIS` returns the AC-1 result, with the 3 optional keys
+    `null`.
+
+  The Eliquis record in `storage.json` carries none of the 3 optional keys,
+  before and after the data pull request.
+  - Revised 2026-12-21 per Codex P1 on PR #4: this AC no longer asserts
+    anything about the live file's `field_entries`.
 
 **Products with after-first-use storage**
 
@@ -175,9 +190,12 @@ Definitions used below (in addition to those in
   - **field_entries mismatch.**
     - The test copy is present, but `field_entries` lacks one of the 3
       optional keys.
-    - Or: the Eliquis record only (no test copy), with `field_entries`
-      carrying one of the 3 optional keys. An optional key that no record
+    - Or: the Eliquis-only data file, with `field_entries` also carrying
+      one of the 3 optional keys (a copy of
+      `field_entries["storage_statement"]`). An optional key that no record
       uses is not allowed.
+  - The partial-group case "add only `after_first_use_duration` to the
+    Eliquis record" also starts from the Eliquis-only data file.
   - **Unknown keys are still refused.** Eliquis AC-18's `extra_key` and
     `unexpected_key` cases are unchanged.
 - AC-10: Approval. With the test copy data file, set
@@ -266,8 +284,10 @@ Unchanged: `code_version` and `clinical_data_version` on every response,
 on every page that answers a `name`, and in every log record.
 
 ### Approved data files
-`docs/clinical/data/storage.json`, unchanged by this spec (AC-3). Tests
-modify only copies of it, through `start_app`.
+`docs/clinical/data/storage.json`, unchanged by this spec. Tests modify
+only copies of it, through `start_app`. Each test builds the Eliquis-only
+data file or the test copy from it, so the tests stay valid when the data
+pull request adds the pen record.
 
 ### Code layout
 Unchanged. The changes stay inside the sensitive zones in
@@ -282,7 +302,7 @@ Unchanged. The changes stay inside the sensitive zones in
 - `after_first_use_duration`.
 
 All three are Draft and UNVERIFIED until the Founder approves them at Gate 2
-in this pull request. The first values come with
+in this pull request (Q12, agreed 2026-12-21). The first values come with
 `docs/specs/ozempic-pen-storage.md`.
 
 **When a value is past its re-check date or outside its effective dates:**
@@ -307,7 +327,7 @@ after-first-use values too, and they are still shown (AC-8).
 ## Constraints and non-negotiables in play
 - **Breaking an existing interface:** this change is additive. Eliquis's
   JSON gains three `null` keys and its page is unchanged (AC-1, AC-2). The
-  Founder decides at Q2 whether even that is acceptable.
+  Founder accepted this at Q2 on 2026-12-21.
 - **What a clinician sees:** this adds information shown to the user, so
   it is an escalation by definition. That is why it is a spec.
 - **No new dependency.**
@@ -320,9 +340,10 @@ after-first-use values too, and they are still shown (AC-8).
 
 ## Verification expectation
 - VE-1: Eliquis regression. The full Eliquis acceptance suite passes
-  against the new code and the unchanged `storage.json`. AC-5 of that suite
-  is as amended in this pull request (`Wegovy` and `Rybelsus` replace
-  `Ozempic` and `semaglutide`).
+  against the new code and whatever `storage.json` is on `main` at the
+  time: Eliquis only in the code pull request, Eliquis plus the pen after
+  the data pull request. AC-5 of that suite is as amended in this pull
+  request (`Wegovy` and `Rybelsus` replace `Ozempic` and `semaglutide`).
 - VE-2: The new values come from the data file, not code. With
   `start_app`, change only the test copy's
   `after_first_use_temperature_range` to another exact excerpt of its
@@ -348,15 +369,17 @@ after-first-use values too, and they are still shown (AC-8).
   - every other exclusion in the brief.
 
 ## Regulatory checklist
-Proposed answers. The Founder's answers are pending. Recorded in
+These are the Founder's answers (Wasem Gawish, PharmD, 2026-12-21),
+accepting the Architect's proposals. They are recorded in
 `docs/regulatory/ozempic-pen-storage.md`, which covers both specs.
-- **SaMD:** proposed not a device function. The app shows general,
-  non-patient-specific storage text copied from public FDA labeling, with
-  the source. Based on FDA's *Clinical Decision Support Software* final
-  guidance (January 6, 2026, re-issued January 29, 2026). No newer version
-  was found on 2026-12-21.
-- **PHI / BAA:** proposed not applicable. No patient data.
-- **Information blocking:** proposed not applicable. No electronic health
+- **SaMD: not a device function.**
+  - The app shows general, non-patient-specific storage text copied from
+    public FDA labeling, with the source.
+  - Based on FDA's *Clinical Decision Support Software* final guidance
+    (January 6, 2026, re-issued January 29, 2026). No newer version was
+    found on 2026-12-21.
+- **PHI / BAA: not applicable.** No patient data.
+- **Information blocking: not applicable.** No electronic health
   information. Stale values are warned about, not withheld.
 
 ## Review focus
@@ -373,55 +396,39 @@ Proposed answers. The Founder's answers are pending. Recorded in
 6. **Spec gaps:** anything a test couldn't be written from.
 
 ## Open questions for the Founder
-Questions Q1 to Q4 below decide this spec. The rest are in the companion
-spec (`docs/specs/ozempic-pen-storage.md`), which uses the same numbering.
+None remain. The Founder decided Q1 to Q4 on 2026-12-21, on spec PR #4. The
+companion spec's questions use the same numbering. The spec itself still
+needs the Founder's Gate 1 approval, and the three field definitions need
+Gate 2 in this pull request.
 
-- **Q1 (blocking): delivery order, and splitting into two specs.**
-  - **Proposed:** yes. Deliver in four pull requests (ADR-0003,
-    Consequences):
-    1. this spec pull request, which leaves `storage.json` unchanged;
-    2. the code pull request for this spec;
-    3. a data spec pull request that adds the Ozempic record;
-    4. the Test Author's pull request for the companion spec.
-  - **Reason:** putting the Ozempic record in `storage.json` now would stop
-    the current app from starting, because its loader refuses unknown keys
-    and Draft records. That fails every acceptance test, including
-    golden-set tests, which can never be overridden. It would also take
-    Eliquis down on `main`.
-  - **Why two specs and not one:** with one spec, the code pull request
-    would need the Ozempic golden set verified on `main` (guard check). The
-    verified rows would then become tests that fail, because the record
-    isn't there yet.
-  - **Alternative:** one spec, with the golden-set file added only in the
-    data pull request. This works only because the guard requires no
-    golden set at risk level 1. That is a loophole, so it is not
-    recommended.
-- **Q2: Eliquis JSON.**
-  - **Proposed:** the 3 keys always appear, as `null` for Eliquis. Its page
-    is unchanged, and its record in `storage.json` is unchanged byte for
-    byte. So Eliquis's JSON answer is not byte-for-byte unchanged: it gains
-    three `null` keys.
-  - **Reason:** one response shape for every product. `null` already means
-    "not stated" in this contract. I checked every approved Eliquis
-    acceptance test, and all still pass.
-  - **Alternative:** omit the keys when the record has none. Eliquis's
-    JSON would then be byte-identical, but shapes would vary by product.
-- **Q3: How products without after-first-use storage are shown.**
-  - **Proposed:** nothing new is shown, which is the same rule as a `null`
-    Freezing or Light line today.
-  - **Reason:** a line such as "After first use: not stated" would change
-    the approved Eliquis page. It would also add a per-product claim that
-    needs verifying.
-  - **Risk:** a reader could assume an opened product stores like an
-    unopened one. For Eliquis tablets that is the label's own silence.
-- **Q4: Field set.**
-  - **Proposed:** three fields (statement, temperature range, period).
-  - **Reason:** this matches the as-supplied block, with the full text
-    always shown plus labelled excerpts.
-  - **Alternative:** statement only (one field). This is simpler, with
-    fewer checks and tests, but there is no at-a-glance temperature or
-    "56 days" line.
-- **Risk level 1 and data classification unchanged:** please confirm.
+**Decisions recorded (Founder, 2026-12-21):**
+- **Q1, delivery order: agreed.** Four pull requests, in this order, with
+  two specs (ADR-0003, Consequences):
+  1. this spec pull request, which leaves `storage.json` unchanged;
+  2. the code pull request for this spec;
+  3. a data spec pull request that adds the Ozempic record;
+  4. the Test Author's pull request for the companion spec.
+
+  Why: a record with new keys or a Draft status in `storage.json` stops
+  the current app from starting. With one spec, the guard would need the
+  pen's golden set verified before the code pull request.
+- **Q2, Eliquis JSON: option A.** The 3 keys always appear, `null` for
+  Eliquis.
+  - Eliquis's record in `storage.json` and its page are unchanged.
+  - Its JSON answer gains three `null` keys.
+- **Q3: agreed.** Products without after-first-use storage show nothing
+  new.
+- **Q4: agreed.** Three fields: statement, temperature range, period.
+- **Risk level 1 and Public / no PHI: confirmed.**
+- **Codex P1 on AC-3: agreed.** AC-3 now uses the Eliquis-only data file
+  built inside the test, not the live `storage.json`.
+- **Same dependency checked in every other AC and VE:**
+  - AC-1 and AC-2 use `client`, so they read the live file. They check
+    only the Eliquis result, which the data pull request does not change,
+    so they stay valid.
+  - AC-4 to AC-10 now build from the Eliquis-only data file.
+  - VE-1 is reworded to run against whatever `storage.json` is on `main`
+    at the time.
 
 **`[rules]` items for the Founder:** none required.
 `scripts/validate_clinical_data.py` already requires a `field_entries` copy

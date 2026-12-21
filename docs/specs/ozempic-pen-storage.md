@@ -3,7 +3,7 @@
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
 - Risk level: 1 — Low: a reference lookup showing public FDA label storage statements (before and after first use), with no PHI and no patient-specific calculation or recommendation.
-  (charter Section 4a; Architect proposes, Founder confirms)
+  (charter Section 4a; confirmed by the Founder 2026-12-21, on spec PR #4, Q13)
 - Depends on: `docs/specs/after-first-use-storage.md` (the contract change) and ADR-0003 (Proposed)
 
 ## Objective
@@ -71,17 +71,20 @@ own DailyMed label, shared with RYBELSUS: SET ID
   which is exactly what `storage_statement` and its excerpts mean.
   - `storage_statement`: the "Prior to first use" paragraph.
   - `storage_temperature_range`: its temperature excerpt.
-  - `do_not_freeze`: its do-not-freeze sentence (Q9).
+  - `do_not_freeze`: its two freezing sentences, as one contiguous
+    excerpt (Q9, decided 2026-12-21).
   - `storage_excursion`, `protect_from_light`, `protect_from_moisture`:
     `null`, because that paragraph states none of them. "Must be kept in
     the original carton" is shown in the statement. It is **not**
     interpreted as a light instruction, because the label doesn't say why.
 - **"After first use" uses the three optional fields**
   (`docs/specs/after-first-use-storage.md`):
-  - `after_first_use_statement`: the "After first use" paragraph.
+  - `after_first_use_statement`: the "After first use" paragraph followed
+    by the needle paragraph, joined with a single space, both word for word
+    (Q8, decided 2026-12-21).
   - `after_first_use_temperature_range` and `after_first_use_duration`:
-    excerpts of it.
-  - The needle paragraph is not included (Q8).
+    excerpts of the first of those two paragraphs. Both are still exact
+    substrings of the joined statement.
 - **Name matching is unchanged.** `OZEMPIC` and `semaglutide` find this
   record. With only this record, "semaglutide" returns the pen only. It
   never implies Wegovy, the syringe, or the tablets, none of which are in
@@ -235,7 +238,7 @@ above. The verbatim text and reading notes are under "Source notes" in
 
 | Entry | Kind | Proposed value for ozempic-pen |
 |---|---|---|
-| ozempic-pen | Product entry | Label: DailyMed SET ID adec4fd2-6858-4c99-91d4-531f5f2a2d79, SPL version 20, effective 2026-06-01, "Revised: 5/2026"; effective from 2026-06-01, until open; re-check every 30 days, next 2027-01-20 (Q10) |
+| ozempic-pen | Product entry | Label: DailyMed SET ID adec4fd2-6858-4c99-91d4-531f5f2a2d79, SPL version 20, effective 2026-06-01, "Revised: 5/2026"; effective from 2026-06-01, until open; re-check every 30 days, next = 30 days after the Founder's approval in the data pull request (Q10). The dictionary row holds a provisional date, 2027-01-20, only because the validator requires a date in that cell |
 | product_id | Field | `ozempic-pen` |
 | brand_name | Field | `OZEMPIC` |
 | generic_name | Field | `semaglutide` |
@@ -243,10 +246,10 @@ above. The verbatim text and reading notes are under "Source notes" in
 | storage_statement | Field | `Prior to first use, the OZEMPIC pen should be stored in a refrigerator between 2°C to 8°C (36°F to 46°F). Do not store in the freezer or directly adjacent to the refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen. OZEMPIC must be kept in the original carton until time of administration.` |
 | storage_temperature_range | Field | `2°C to 8°C (36°F to 46°F)` |
 | storage_excursion | Field | `null` (the paragraph states none) |
-| do_not_freeze | Field | `Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen.` |
+| do_not_freeze | Field | `Do not store in the freezer or directly adjacent to the refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen.` (an exact contiguous substring of storage_statement; Q9) |
 | protect_from_light | Field | `null` (the paragraph states none) |
 | protect_from_moisture | Field | `null` (the paragraph states none) |
-| after_first_use_statement | Field | `After first use of the OZEMPIC pen, the pen can be stored for 56 days at controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). Do not freeze. Keep the pen cap on when not in use. OZEMPIC should be protected from excessive heat and sunlight.` |
+| after_first_use_statement | Field | `After first use of the OZEMPIC pen, the pen can be stored for 56 days at controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). Do not freeze. Keep the pen cap on when not in use. OZEMPIC should be protected from excessive heat and sunlight. Always remove and safely discard the needle after each injection and store the OZEMPIC pen without an injection needle attached. Always use a new needle for each injection.` (two label paragraphs joined with one space; Q8) |
 | after_first_use_temperature_range | Field | `controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F)` |
 | after_first_use_duration | Field | `56 days` |
 | label_url | Field | `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79` |
@@ -265,10 +268,10 @@ dictionary at that time:
   "storage_statement": "Prior to first use, the OZEMPIC pen should be stored in a refrigerator between 2°C to 8°C (36°F to 46°F). Do not store in the freezer or directly adjacent to the refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen. OZEMPIC must be kept in the original carton until time of administration.",
   "storage_temperature_range": "2°C to 8°C (36°F to 46°F)",
   "storage_excursion": null,
-  "do_not_freeze": "Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen.",
+  "do_not_freeze": "Do not store in the freezer or directly adjacent to the refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen.",
   "protect_from_light": null,
   "protect_from_moisture": null,
-  "after_first_use_statement": "After first use of the OZEMPIC pen, the pen can be stored for 56 days at controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). Do not freeze. Keep the pen cap on when not in use. OZEMPIC should be protected from excessive heat and sunlight.",
+  "after_first_use_statement": "After first use of the OZEMPIC pen, the pen can be stored for 56 days at controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). Do not freeze. Keep the pen cap on when not in use. OZEMPIC should be protected from excessive heat and sunlight. Always remove and safely discard the needle after each injection and store the OZEMPIC pen without an injection needle attached. Always use a new needle for each injection.",
   "after_first_use_temperature_range": "controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F)",
   "after_first_use_duration": "56 days",
   "label_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79",
@@ -277,9 +280,22 @@ dictionary at that time:
   "entry_verification": "UNVERIFIED",
   "effective_from": "2026-06-01",
   "effective_until": "open",
-  "recheck_date": "2027-01-20"
+  "recheck_date": "<the Founder's approval date in the data pull request + 30 days, YYYY-MM-DD>"
 }
 ```
+
+The `recheck_date` above is a placeholder rule, not a value (Q10). In the
+data pull request:
+- it is set to the Founder's approval date plus 30 days;
+- the dictionary row's provisional date is replaced with the same date;
+- `entry_status` and `entry_verification` are updated to match the
+  dictionary.
+
+Checks done on this record:
+- `storage_temperature_range` and `do_not_freeze` are exact substrings of
+  `storage_statement`;
+- `after_first_use_temperature_range` and `after_first_use_duration` are
+  exact substrings of the joined `after_first_use_statement`.
 
 The same pull request adds these to `field_entries`, each copying its
 dictionary row:
@@ -292,10 +308,11 @@ GS-013 (`Ozempic`) changes from `not_found` to `found` with
 `ozempic-pen`, as the row itself anticipated. The Founder re-verifies it.
 
 With that row, the Eliquis golden-set test checks the pen's freshness at
-the Eliquis current date (2026-08-17). It is `current` there, because
-2026-06-01 ≤ 2026-08-17 ≤ 2027-01-20. If the pen's re-check date is ever
-earlier than 2026-08-17, that row fails. This is noted for the Test
-Author's `[OWNER]` question, if it arises.
+the Eliquis current date (2026-08-17). It is `current` there, because the
+pen's `effective_from` (2026-06-01) is on or before 2026-08-17, and its
+re-check date (30 days after an approval in late 2026 or later) is after
+it. That holds as long as the pen's re-check date stays on or after
+2026-08-17.
 
 **When a value is past its re-check date or outside its effective dates:**
 the app shows "Not re-verified since [date]" in the pen's block and still
@@ -346,26 +363,30 @@ copied approval is not Approved are never served: the app does not start
   - Ozempic tablets;
   - Wegovy and Rybelsus;
   - strengths, NDCs, and doses;
-  - the needle paragraph (Q8);
   - Medication Guide and Instructions for Use storage wording;
   - excursion advice;
   - travel guidance;
   - every other exclusion in the brief.
 - Deferred: Ozempic tablets, in their own spec (Q6).
+- Accepted for the trial only (Q6, Founder 2026-12-21): "Ozempic" and
+  "semaglutide" return only the pen, while the prefilled syringe, Ozempic
+  tablets, and Wegovy are not in the data.
+  - Must-fix before any wider use: a generic-name search must not show one brand's storage without making clear that other products with that generic name are not covered.
 
 ## Regulatory checklist
-Proposed answers. The Founder's answers are pending. Recorded in
+These are the Founder's answers (Wasem Gawish, PharmD, 2026-12-21),
+accepting the Architect's proposals (Q15). They are recorded in
 `docs/regulatory/ozempic-pen-storage.md`.
-- **SaMD:** proposed not a device function.
+- **SaMD: not a device function.**
   - Checked against FDA's *Clinical Decision Support Software* final
     guidance (docket FDA-2017-D-6569; January 6, 2026, re-issued January
     29, 2026). No newer version was found on 2026-12-21.
   - The in-use period ("56 days") is general labeling text, the same for
     every patient. The app takes no patient data and computes no date or
     discard time. It shows the label's words and source.
-- **PHI / BAA:** proposed not applicable. No patient data, and the search
-  term is not logged.
-- **Information blocking:** proposed not applicable. No electronic health
+- **PHI / BAA: not applicable.** No patient data, and the search term is
+  not logged.
+- **Information blocking: not applicable.** No electronic health
   information. Stale values are shown with a warning. Unapproved public
   reference data is not served.
 
@@ -385,106 +406,67 @@ Proposed answers. The Founder's answers are pending. Recorded in
 5. **Spec gaps:** anything a test couldn't be written from.
 
 ## Open questions for the Founder
-Q1 to Q4 are in `docs/specs/after-first-use-storage.md`. Every question
-below has a proposed answer and a reason.
+None remain in this pull request. The Founder decided Q5 to Q15 on
+2026-12-21, on spec PR #4 (Q1 to Q4 are in
+`docs/specs/after-first-use-storage.md`). Q16 is deferred to the data pull
+request.
 
-- **Q5: One record for all three pens, or one per pen?**
-  - **Proposed:** one record, `ozempic-pen`.
-  - **Reason:** Section 16 gives one storage text for every pen strength,
-    and strengths and NDCs are out of scope. Three records would return
-    three identical answers for "Ozempic."
-- **Q6: "Ozempic" and "semaglutide" will return only the pen, while two
-  other Ozempic products exist** (the prefilled syringe on this label, and
-  the tablets on their own label). Wegovy is another semaglutide product.
-  - **Proposed:** accept this for the trial, add the tablets in the next
-    spec, and leave the syringe out until it is marketed.
-  - **Reason:**
-    - The result block always shows the brand, generic, and dosage form.
-      The pen's own statements say "the OZEMPIC pen." So a reader sees
-      which product the answer is for.
-    - The tablets' dosage form ("tablet") will tell the two apart when the
-      tablets are added. That is the brief's planned hardest case.
-    - The syringe shares the brand, generic, and dosage form
-      (`injection, solution`). Adding it would need a presentation field
-      to tell the pen and syringe apart, which is a new contract change.
-      DailyMed shows a marketing start in 2030 for one syringe NDC
-      (unverified).
-  - **Alternatives:**
-    - (a) A "not in this app's data" notice on Ozempic results. This
-      needs a new data mechanism with its own approved, re-checked text.
-    - (b) Add the tablets in this spec. That is more scope, and needs a
-      second label to verify.
-  - **Residual risk:** someone holding a syringe or Wegovy pen who types
-    "semaglutide" sees pen storage, labelled OZEMPIC, injection, solution.
-    For a single-user trial this is acceptable. It must be revisited
-    before any wider use.
-- **Q7: Scope change.** Storage after first use was excluded by the brief.
-  - **Proposed:** bring it in for this pen only.
-  - **Reason:** the Founder asked for it. The brief's other exclusions
-    stand: after mixing, travel, and excursion advice.
-- **Q8: The needle paragraph** ("Always remove and safely discard the
-  needle after each injection and store the OZEMPIC pen without an
-  injection needle attached. Always use a new needle for each
-  injection.").
-  - **Proposed:** leave it out of `after_first_use_statement`.
-  - **Reason:** it is a separate paragraph that is mostly about needle
-    handling. Including it would join two paragraphs into one string.
-  - **Alternative:** include it. Its first sentence does give a storage
-    condition (no needle attached).
-- **Q9: The `do_not_freeze` excerpt.**
-  - **Proposed:** the single sentence "Do not freeze OZEMPIC and do not use
-    OZEMPIC if it has been frozen."
-  - **Alternative:** also include the sentence before it ("Do not store in
-    the freezer or directly adjacent to the refrigerator cooling
-    element."), as one contiguous excerpt.
-  - Either way, both sentences are shown in the storage statement.
-- **Q10: Re-check cadence.**
-  - **Proposed:** every 30 days, next 2027-01-20.
-  - **Reason:** this label had three versions in 2026 (18 in January, 19 in
-    May, 20 in June). The brief flags semaglutide labeling changes.
-  - Note: the weekly check alerts 14 days ahead, so it warns from
-    2027-01-06. If the Founder approves later than 2026-12-21, move the
-    date so it is 30 days after approval.
-- **Q11: Eliquis spec amendment.**
-  - **Proposed:** made in this pull request.
-    - AC-5 replaces `Ozempic` and `semaglutide` with `Wegovy` and
-      `Rybelsus`. Both are names the brief excludes and the data will
-      never hold.
-    - AC-18's key rules allow the companion spec's optional keys.
-    - The Interface contract notes the three `null` keys.
-  - The Eliquis spec's Status is back to Draft until the Founder
-    re-approves it. GS-013 is **not** changed in this pull request,
-    because it stays true until the pen record lands. It changes in the
+The spec still needs the Founder's Gate 1 approval. Its clinical values and
+golden set are verified at Gate 2 in the data pull request (Q12).
+
+**Decisions recorded (Founder, 2026-12-21):**
+- **Q5: one record, `ozempic-pen`,** for all three pens. Section 16 gives
+  one storage text for every pen strength.
+- **Q6: pen only, accepted for the trial.** "Ozempic" and "semaglutide"
+  return only the pen. The prefilled syringe (same label), Ozempic tablets
+  (own label, next spec), and Wegovy are not in the data. Recorded word for
+  word in the scope boundary and in `docs/regulatory/ozempic-pen-storage.md`:
+  "Must-fix before any wider use: a generic-name search must not show one brand's storage without making clear that other products with that generic name are not covered."
+- **Q7: confirmed.** After-first-use storage is in scope for this pen only.
+  The brief's other exclusions stand.
+- **Q8: the needle paragraph is included.** `after_first_use_statement` is
+  the "After first use" paragraph followed by the needle paragraph, joined
+  with a single space, both word for word. The two excerpt fields still
+  appear inside it.
+- **Q9: two sentences.** `do_not_freeze` = "Do not store in the freezer or
+  directly adjacent to the refrigerator cooling element. Do not freeze
+  OZEMPIC and do not use OZEMPIC if it has been frozen." It is an exact
+  contiguous substring of `storage_statement`.
+- **Q10: re-check every 30 days.**
+  - The next re-check date is 30 days after the Founder's approval in the
     data pull request.
-  - **Reason:** the Test Author must update the Eliquis AC-5 test (which
-    TEST_AUTHOR.md allows) in the companion code pull request, before the
-    data makes "Ozempic" found.
-- **Q12: When to approve the Ozempic values (Gate 2).**
-  - **Proposed:**
-    - The three field definitions are approved in this pull request, so
-      the companion code can use them.
-    - The `ozempic-pen` product entry and this golden set are approved in
-      the data pull request, which is when the values go live.
-  - **Reason:** the re-check clock then starts when the values are served.
-  - **Alternative:** approve everything now, and update the re-check date
-    in the data pull request.
-- **Q13: Risk level 1** for this spec. Please confirm.
-- **Q14: Page labels.**
-  - **Proposed:** `Storage after first use:`, `Temperature after first
-    use:`, and `Storage period after first use:`.
-  - The as-supplied lines keep their approved labels (`Storage
-    statement:`, `Temperature:`). The pen's statement itself begins "Prior
-    to first use."
-- **Q15: Regulatory answers.** Please confirm or change the three proposed
-  answers above.
-- **Q16: Label version text.** "Revised: 5/2026" was read from the label
-  highlights, and the SPL is effective 2026-06-01.
-  - Please confirm both against the label.
-  - Please also confirm that the four "Prior to first use" sentences are
-    one paragraph.
-  - Please confirm that "controlled room temperature 15°C to 30°C" has a
-    plain space and no punctuation between "temperature" and "15°C".
-  - These were read through a summarizing web tool.
+  - Every AC and golden-set row is stated relative to the pen record's
+    `recheck_date`, so none depends on the date chosen.
+  - The dictionary row carries a provisional 2027-01-20 only because the
+    validator requires a date. It is replaced in the data pull request.
+- **Q11: agreed.** The Eliquis spec is amended as proposed in this pull
+  request:
+  - AC-5 uses `Wegovy` and `Rybelsus` instead of `Ozempic` and
+    `semaglutide`;
+  - AC-18 allows the optional keys;
+  - the interface notes the three `null` keys;
+  - GS-013 changes in the data pull request.
+- **Q12: agreed.**
+  - The three field definitions are to be approved in this pull request,
+    after this revision.
+  - The pen's values and this golden set are verified in the data pull
+    request.
+- **Q13: risk level 1, confirmed.**
+- **Q14: page labels agreed.** `Storage after first use:`, `Temperature
+  after first use:`, `Storage period after first use:`.
+- **Q15: regulatory answers agreed** for both specs (Wasem Gawish, PharmD,
+  2026-12-21, accepting the Architect's proposals).
+
+**Deferred to the data pull request:**
+- **Q16: final wording.** The Founder's Gate 2 check covers:
+  - "Revised: 5/2026" and the SPL effective date 2026-06-01;
+  - that the four "Prior to first use" sentences are one paragraph;
+  - the plain space in "controlled room temperature 15°C";
+  - the degree signs;
+  - the single space joining the after-first-use and needle paragraphs.
+
+  These were read through a summarizing web tool.
+- **Q10: the concrete `recheck_date`.**
 
 **`[rules]` items for the Founder:** none required.
 
