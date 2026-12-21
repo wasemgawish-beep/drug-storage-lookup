@@ -110,10 +110,28 @@ def create_app(
 
 def create_app_from_env() -> FastAPI:
     """Production entry point: version labels from the environment, real data file."""
+    send_app_log_to_stderr()
     return create_app(
         code_version=os.environ.get(CODE_VERSION_ENV),
         clinical_data_version=os.environ.get(CLINICAL_DATA_VERSION_ENV),
     )
+
+
+def send_app_log_to_stderr() -> None:
+    """Write the ``storage_lookup`` log (lookups and start-up) to stderr.
+
+    uvicorn sets up only its own loggers, so without this the per-lookup log records
+    the spec requires would be created but written nowhere. Tests don't call this:
+    they read the records directly. Safe to call more than once.
+    """
+    app_logger = logging.getLogger(LOGGER_NAME)
+    if not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+        )
+        app_logger.addHandler(handler)
+    app_logger.setLevel(logging.INFO)
 
 
 def _check_version_label(name: str, value: str | None) -> None:

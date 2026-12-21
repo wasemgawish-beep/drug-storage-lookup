@@ -13,6 +13,7 @@ import ast
 import datetime as dt
 import json
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from backend.main import (
     StartupError,
     create_app,
     create_app_from_env,
+    send_app_log_to_stderr,
 )
 from backend.web import routes
 from backend.web.access_log import (
@@ -33,9 +35,32 @@ from backend.web.access_log import (
     StripQueryString,
     install_access_log_filter,
 )
+from backend.web.routes import LOGGER_NAME
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND = REPO_ROOT / "backend"
+
+
+@pytest.fixture(autouse=True)
+def _restore_app_logger() -> Iterator[None]:
+    """The production entry point adds a stderr handler; undo it after each test."""
+    app_logger = logging.getLogger(LOGGER_NAME)
+    handlers, level = list(app_logger.handlers), app_logger.level
+    try:
+        yield
+    finally:
+        app_logger.handlers[:] = handlers
+        app_logger.setLevel(level)
+
+
+def test_production_entry_point_writes_the_app_log_to_stderr_once() -> None:
+    app_logger = logging.getLogger(LOGGER_NAME)
+    app_logger.handlers.clear()
+    send_app_log_to_stderr()
+    send_app_log_to_stderr()
+    assert [type(h) for h in app_logger.handlers] == [logging.StreamHandler]
+    assert app_logger.level == logging.INFO
+    assert app_logger.propagate is True  # tests still see the records
 
 
 def _start(data_file: Path = DEFAULT_DATA_FILE) -> FastAPI:
