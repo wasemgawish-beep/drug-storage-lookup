@@ -2,7 +2,7 @@
 
 A deliberately tiny app for trying out the CORE process end to end
 (`docs/PROJECT_BRIEF.md`). You type a drug's brand or generic name, and it shows
-how the **unopened** product must be stored, copied word for word from its FDA
+how the product **as supplied** must be stored, copied word for word from its FDA
 label, with the label link and version under the answer.
 
 It currently holds one product: ELIQUIS (apixaban) tablet, film coated
@@ -54,14 +54,11 @@ There is also a JSON version of every answer, for checking by hand or by script:
   statement; the temperature range; and, only when the label states them,
   excursions, freezing, light, and moisture instructions; then the label link and
   version, and the date the Founder last verified the values.
-- **"Not re-verified since [date]":** shown on a result when today is past its
-  re-check date or outside its effective dates. The values are still shown; the
-  warning says they haven't been checked against the label again since that date.
+- **"Not re-verified since [date]":** shown when the value's re-check is overdue,
+  or when today is outside the effective dates of the label version it came from
+  (so a newer label may apply). The values are still shown; verify against the
+  current label before relying on them.
 - **Not found:** `No storage information found for "<name>".`
-
-> **For the Founder to review (clinical framing):** the descriptions above of what
-> the storage fields and the warning *mean* are the Engineer's wording. Please
-> confirm or correct them before this ships.
 
 ## Logs
 
