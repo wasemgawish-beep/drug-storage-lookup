@@ -38,8 +38,8 @@ None. There is no login, no roles, and no multi-tenant data.
 Every app folder holding clinical logic, login or permissions, PHI handling, or
 database structure. One per line, in exactly this form; the guard checks read
 this list from main. Never list a `docs/` folder.
-- `backend/main.py` — app start-up: loads the clinical files, runs the approval checks, sets the version labels
-- `backend/clinical/` — clinical logic: data file and dictionary loading and checks, approval gate, matching, freshness
+- `backend/main.py` — app start-up: loads the data file, runs the approval checks, sets the version labels
+- `backend/clinical/` — clinical logic: data file loading and checks, approval gate, matching, freshness
 - `backend/web/` — the page and JSON route that display clinical values, including escaping
 - `backend/auth/` — not used by this app (no login); listed so that adding login requires an approved spec
 - `backend/db/` — not used by this app (no database); listed so that adding a database requires an approved spec
