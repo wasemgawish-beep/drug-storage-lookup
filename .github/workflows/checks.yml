@@ -71,6 +71,10 @@ jobs:
       - name: Clinical data validation
         run: python scripts/validate_clinical_data.py
 
+      # Proves the clinical data checker itself still catches mismatches.
+      - name: Clinical data checker tests
+        run: python -m pytest -q scripts
+
       - name: Check for a backend
         id: has
         run: |

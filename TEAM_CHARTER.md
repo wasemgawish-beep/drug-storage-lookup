@@ -237,5 +237,6 @@ first feature, confirm each item exists:
 | Sensitive folders listed (app folders only, never `docs/`) | `docs/SECURITY.md` ("Sensitive zones") | Architect, Owner approves |
 | AI agents work under a separate GitHub machine account, not the Owner's | GitHub settings | Owner, once |
 | GitHub protection rules on `main`: require a pull request, require the Owner's approval, require the checks and the guard checks to pass, no force-push, and **only the Owner can update `main`** (the real merge lock). Only the Owner can bypass, and only for an override recorded in `docs/OVERRIDES.md`. | GitHub settings | Owner, once per project |
+| Merge commits only: "Allow squash merging" and "Allow rebase merging" turned off, so the separate `[spec]` and `[test-author]` commits reach `main` unchanged | GitHub settings → General → Pull Requests | Owner, once per project |
 | Codex automatic review + Security Review turned on | Codex settings | Owner, once per project |
 

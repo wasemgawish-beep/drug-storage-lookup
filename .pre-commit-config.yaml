@@ -26,7 +26,7 @@ repos:
         entry: python scripts/validate_clinical_data.py
         language: system
         pass_filenames: false
-        files: ^docs/clinical/
+        files: ^docs/clinical/|^scripts/validate_clinical_data\.py$
 
       # Before every push: slower checks
       - id: pyright
