@@ -1,9 +1,24 @@
 # Spec: Eliquis storage lookup (tracer bullet)
-- Status: Approved by Founder (2026-12-20)
+- Status: Draft (amendment of 2026-12-21 pending Founder re-approval; first approved by Founder 2026-12-20)
 - Track: New app
 - Data classification: Public / no PHI (confirmed by the Founder 2026-12-20)
 - Risk level: 1 — Low: a reference lookup that shows public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation (confirmed by the Founder 2026-12-20).
   (charter Section 4a; Architect proposes, Founder confirms)
+
+## Amendment history
+- **2026-12-21 (Draft, pending re-approval):** made for
+  `docs/specs/ozempic-pen-storage.md` (Q11) and
+  `docs/specs/after-first-use-storage.md`. Nothing about how Eliquis is
+  matched, stored, checked, or shown on the page changes.
+  - AC-5: `Ozempic` and `semaglutide` are replaced by `Wegovy` and
+    `Rybelsus`, because the Ozempic pen will be found.
+  - AC-18: records and `field_entries` may also carry the optional
+    after-first-use keys, under the rules in
+    `docs/specs/after-first-use-storage.md`.
+  - Interface contract: `ProductResult` also carries three after-first-use
+    keys, which are `null` for Eliquis.
+  - Golden-set row GS-013 is unchanged here. It changes to `found` in the
+    later data pull request that adds the Ozempic pen record.
 
 ## Objective
 A user (the Founder) types a brand or generic name and sees how the unopened
@@ -135,7 +150,8 @@ Definitions used below:
   - Whitespace inside the name is significant and is never collapsed.
 - AC-5: A name not in the data returns the AC-4 `not_found` response. Each
   of these inputs:
-  - `warfarin`, `Ozempic`, `semaglutide`;
+  - `warfarin`, `Wegovy`, `Rybelsus` (amended 2026-12-21; previously
+    `Ozempic`, `semaglutide`);
   - `ELIQUIS SPRINKLE` (same label, but not in this app's data);
   - `<script>alert(1)</script>`.
 - AC-6: There is no accent or Unicode folding. `Éliquis` and `ＥＬＩＱＵＩＳ`
@@ -310,7 +326,9 @@ Definitions used below:
        - the file is not valid JSON;
        - the top level is not an object with exactly the keys
          `field_entries` and `records`, with at least one record;
-       - a record is missing one of the 17 data keys, or has any other key;
+       - a record is missing one of the 17 data keys, or has any other key
+         (amended 2026-12-21: except the optional after-first-use keys,
+         allowed under the rules in `docs/specs/after-first-use-storage.md`);
        - a required text field (`product_id`, `brand_name`,
          `generic_name`, `dosage_form`, `storage_statement`,
          `storage_temperature_range`, `label_url`, `label_version`) is
@@ -332,7 +350,9 @@ Definitions used below:
          - `effective_until` neither such a date nor `open`;
          - `effective_until` before `effective_from`;
        - `field_entries` is missing one of the 17 data keys, has any other
-         key, or has a value other than `{"status": ..., "verification": ...}`
+         key (amended 2026-12-21: except an optional after-first-use key
+         that a record carries, per `docs/specs/after-first-use-storage.md`),
+         or has a value other than `{"status": ..., "verification": ...}`
          with values in the same formats as `entry_status` and
          `entry_verification`.
   3. **Approval** (from the copy in `storage.json` only), each →
@@ -383,7 +403,11 @@ app.
 | Over 100 characters after trimming | 400 | `invalid_input` | `[]` | `"Name is too long (maximum 100 characters)."` | `name_too_long` | `null` |
 
 `ProductResult` holds the 12 display keys, copied unchanged from the record,
-plus `freshness`, which is computed from the record's 5 approval keys:
+plus `freshness`, which is computed from the record's 5 approval keys.
+(Amended 2026-12-21: it also holds `after_first_use_statement`,
+`after_first_use_temperature_range`, and `after_first_use_duration`, each
+`null` for Eliquis. See `docs/specs/after-first-use-storage.md`. The Eliquis
+page does not change.)
 
 ```json
 {
@@ -730,6 +754,10 @@ product, and still shows the values (AC-12, AC-13).
 - Deferred:
   - Ozempic injection pen and Ozempic tablets: a later spec, as a data
     change plus golden-set rows (GS-013 becomes `found`).
+    - Amended 2026-12-21: the pen needs a contract change for its
+      after-first-use storage (`docs/specs/after-first-use-storage.md`,
+      ADR-0003). The pen itself is `docs/specs/ozempic-pen-storage.md`.
+      The tablets are still deferred.
   - Deployment and rollback: charter Section 11, Founder.
 
 ## Regulatory checklist

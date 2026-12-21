@@ -1,0 +1,428 @@
+# Spec: After-first-use storage fields (contract change)
+- Status: Draft
+- Track: Feature
+- Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
+- Risk level: 1 — Low: adds display of public FDA label text to a reference lookup, with no PHI and no patient-specific calculation or recommendation, and no change to matching.
+  (charter Section 4a; Architect proposes, Founder confirms)
+- Companion spec: `docs/specs/ozempic-pen-storage.md` (the first product to use these fields)
+- Decision record: ADR-0003 (Proposed)
+
+## Objective
+Let a product record carry its label's **storage after first use**, and show
+it in the JSON answer and on the page. Products without it, such as Eliquis,
+keep the behavior the Founder approved.
+
+This spec adds **no clinical value**. It changes the contract only. The
+first real values arrive with the Ozempic pen, in the companion spec. This
+spec is split from that one so the code can land before the data (Q1).
+
+## Decision context
+- **Why a contract change:** the Eliquis spec expected new products to be a
+  data change only. The Ozempic pen label has two storage paragraphs, before
+  first use and after first use, and the approved contract has room for only
+  one. ADR-0003 records the design.
+- **The existing storage fields keep their names and meaning.**
+  `storage_statement` and its excerpts still mean storage of the unopened
+  product. For a pen, that is the label's "prior to first use."
+- **Three optional fields, as a group** (ADR-0003):
+  - `after_first_use_statement`: the label's after-first-use paragraph,
+    copied character for character.
+  - `after_first_use_temperature_range`: an excerpt of that paragraph, or
+    `null`.
+  - `after_first_use_duration`: an excerpt of that paragraph, or `null`.
+- **In the data file**, a record has all three keys or none.
+  - None means the label gives no separate after-first-use storage.
+  - The Eliquis record has none and is not edited.
+- **In the API**, every `ProductResult` has all three keys, `null` when the
+  record doesn't carry them (Q2).
+- **On the page**, each is shown only when not `null`. Eliquis's page does
+  not change (Q3).
+- **All existing rules carry over to the new fields:**
+  - values are copied, never interpreted;
+  - excerpts are checked against their statement at start-up;
+  - fail closed at start-up;
+  - stale values get a warning and are never withheld;
+  - the approval copy (ADR-0002);
+  - version labels;
+  - no PHI, no AI.
+
+## User stories
+- As the Founder, I want a product's after-first-use storage shown beside
+  its unopened storage, clearly labelled, so that I never mistake one for
+  the other.
+- As the Founder, I want Eliquis to look and behave exactly as I approved
+  it, so that adding a pen doesn't put an approved product at risk.
+
+## Acceptance criteria
+
+Definitions used below (in addition to those in
+`docs/specs/eliquis-storage-lookup.md`, which still apply):
+- **The 3 optional keys**:
+  - `after_first_use_statement`;
+  - `after_first_use_temperature_range`;
+  - `after_first_use_duration`.
+- **The 15 display keys**: the Eliquis spec's 12 display keys plus the 3
+  optional keys.
+- **The Eliquis record**: the record whose `product_id` is
+  `eliquis-tablet`. Its "current date" and date preconditions are as
+  defined in the Eliquis spec.
+- **The test copy**: built inside the test, from `storage.json`, by
+  structural changes only:
+  - an exact copy of the Eliquis record with `product_id` `test-copy-a`;
+  - `after_first_use_statement` set to the copy's own `storage_statement`;
+  - `after_first_use_temperature_range` set to the copy's own
+    `storage_temperature_range`;
+  - `after_first_use_duration` set to `null`.
+
+  `field_entries` gains the 3 optional keys, each an exact copy of the
+  existing `field_entries["storage_statement"]` value. The data file holds
+  the Eliquis record and the test copy.
+  - This is a structural fixture, like Eliquis AC-8's `test-copy-a`. The
+    values are not a clinical claim about any product, and the fixture is
+    never served outside tests.
+- **The new page labels**:
+  - `Storage after first use:` (statement);
+  - `Temperature after first use:`;
+  - `Storage period after first use:`.
+
+  None of them contains an existing label as a substring.
+
+**Products without after-first-use storage (Eliquis unchanged)**
+
+- AC-1: Given the current date, when `name=ELIQUIS` through `client`:
+  - the Eliquis spec's AC-1 still holds (HTTP 200, `found`, one result
+    `eliquis-tablet`, the 12 display keys equal the record, no approval key
+    at the top level);
+  - `results[0]` also has each of the 3 optional keys, each exactly
+    `null`;
+  - `results[0]` has no other new key. Its keys are exactly the 15 display
+    keys plus `freshness`.
+- AC-2: The Eliquis page is unchanged. For `GET /?name=Eliquis` at the
+  current date:
+  - the Eliquis spec's AC-9 and AC-10 still hold;
+  - none of the 3 new page labels appears anywhere in the response's
+    visible text.
+- AC-3: `docs/clinical/data/storage.json` still starts, unchanged, with
+  `client`. The Eliquis record has none of the 3 optional keys, and
+  `field_entries` holds exactly the 17 data keys. (This is the state on
+  `main` until the companion data pull request.)
+
+**Products with after-first-use storage**
+
+- AC-4: JSON. With `start_app` and the test copy, at the current date,
+  `name=apixaban` returns `found` with two results, `eliquis-tablet` then
+  `test-copy-a`:
+  - for `test-copy-a`, each of the 15 display keys equals the test copy's
+    value exactly (`after_first_use_duration` is `null`);
+  - for `eliquis-tablet`, the 3 optional keys are `null`.
+- AC-5: Page. With the same app, `GET /?name=apixaban`:
+  - `test-copy-a`'s result block shows `Storage after first use:` followed
+    by its `after_first_use_statement`;
+  - it shows `Temperature after first use:` followed by its
+    `after_first_use_temperature_range`;
+  - `Storage period after first use:` does not appear in that block,
+    because the value is `null`;
+  - within the block, the after-first-use labels appear after
+    `Storage statement:` and `Temperature:` and before `Source:`;
+  - `eliquis-tablet`'s block shows none of the 3 new labels.
+- AC-6: Page, with a non-null period. As AC-5, but with the test copy's
+  `after_first_use_duration` set to the copy's own
+  `storage_temperature_range` (any exact excerpt of the copy's
+  `after_first_use_statement` works). `Storage period after first use:`
+  appears in `test-copy-a`'s block, followed by that value.
+- AC-7: Escaping. The page escapes after-first-use values like every other
+  value: no `|safe`, no `Markup`. There is no new user input. Reviewed in
+  code (Review focus 3), and covered by the Eliquis AC-15 tests, which
+  still pass.
+
+**Freshness (warn, never withhold)**
+
+- AC-8: The after-first-use values follow their record's freshness. With
+  `start_app` and the test copy, and `fixed_clock` set to the test copy's
+  `recheck_date` plus 1 day, `name=apixaban`:
+  - `test-copy-a`'s `freshness.status` is `"not_reverified"`, with reasons
+    `["past_recheck_date"]`;
+  - its 3 optional keys are still returned with the test copy's values
+    (not withheld);
+  - the page shows `Not re-verified since <last_verified>.` inside
+    `test-copy-a`'s block, together with `Storage after first use:`.
+
+**Start-up checks (fail closed)**
+
+- AC-9: Each case uses `start_app` and expects `started` `False`, `client`
+  `None`, and `error_code` `data_file_invalid`. Every case starts from the
+  test copy data file and makes one change:
+  - **Partial group.** Remove any one of the 3 optional keys from
+    `test-copy-a` (3 cases). Or add only `after_first_use_duration` (value
+    `null`) to the Eliquis record.
+  - **Statement.** `after_first_use_statement` is `null`, `""`, a number,
+    or has a leading or trailing space.
+  - **Excerpt fields.** `after_first_use_temperature_range` or
+    `after_first_use_duration` is `""` or a number. Or it is not inside
+    `after_first_use_statement`, for example the statement's text with `X`
+    appended.
+  - **Excerpt of the wrong statement.** Set `test-copy-a`'s
+    `after_first_use_statement` to the copy's own `storage_excursion`
+    value, and keep `after_first_use_temperature_range` as
+    `storage_temperature_range`. The range is still inside
+    `storage_statement` but not inside the new `after_first_use_statement`,
+    so start-up must fail. This pins down the rule: excerpts are checked
+    against `after_first_use_statement` only.
+    - Precondition, which the test checks first and fails with a message
+      if broken: the Eliquis record's `storage_excursion` is not `null`,
+      and does not contain its `storage_temperature_range`. Both are true
+      for the approved data.
+  - **field_entries mismatch.**
+    - The test copy is present, but `field_entries` lacks one of the 3
+      optional keys.
+    - Or: the Eliquis record only (no test copy), with `field_entries`
+      carrying one of the 3 optional keys. An optional key that no record
+      uses is not allowed.
+  - **Unknown keys are still refused.** Eliquis AC-18's `extra_key` and
+    `unexpected_key` cases are unchanged.
+- AC-10: Approval. With the test copy data file, set
+  `field_entries["after_first_use_duration"]` to `Draft`, `Expired`, or
+  `Replaced`, or its verification to `UNVERIFIED`. Each refuses start-up
+  with `entry_not_approved`. Because the data-file check runs first, any
+  AC-9 problem in the same file wins and gives `data_file_invalid`.
+- AC-11: The start-up check order and every existing Eliquis AC-18 case are
+  unchanged.
+
+**Traceability**
+
+- AC-12: Log records are unchanged: the same keys, one per lookup, no
+  search term. A lookup that returns `test-copy-a` logs it in
+  `product_ids` like any other product. Version labels are on every
+  answer, as before.
+
+## Interface contract
+
+### Routes
+Unchanged: `GET /api/storage` and `GET /`, with the same envelope, status
+codes, messages, matching, and freshness rules
+(`docs/specs/eliquis-storage-lookup.md`).
+
+`ProductResult` gains three keys, always present, after
+`protect_from_moisture`:
+
+```json
+{
+  "...": "the Eliquis spec's 12 display keys, unchanged",
+  "after_first_use_statement": "string | null",
+  "after_first_use_temperature_range": "string | null",
+  "after_first_use_duration": "string | null",
+  "freshness": { "...": "unchanged" }
+}
+```
+
+`null` means the record carries no after-first-use storage, or, for the two
+excerpt fields, that its after-first-use statement has no such excerpt.
+`null` never means "no limit" or "any temperature."
+
+Page, inside each product's result block, after the as-supplied lines and
+before `Source:`. Each line is shown only when its value is not `null`:
+
+```
+Storage after first use: <after_first_use_statement>
+Temperature after first use: <after_first_use_temperature_range>
+Storage period after first use: <after_first_use_duration>
+```
+
+### Data file rules (`docs/clinical/data/storage.json`)
+- **Record keys.** Each record has exactly the 17 data keys, or exactly
+  the 17 data keys plus all 3 optional keys. Anything else is
+  `data_file_invalid`.
+- **When the 3 optional keys are present:**
+  - `after_first_use_statement` follows the same rules as the Eliquis
+    spec's required text fields: a non-empty string with no leading or
+    trailing whitespace. It is never `null`.
+  - `after_first_use_temperature_range` and `after_first_use_duration` are
+    each a non-empty string or `null`.
+  - When not `null`, each must appear exactly inside the same record's
+    `after_first_use_statement`.
+- **`field_entries`** holds exactly:
+  - the 17 data keys;
+  - plus each optional key that at least one record carries.
+
+  Nothing else is allowed. Each value has the same shape and approval rule
+  as today.
+- **Approval:** unchanged. Every record's copy and every `field_entries`
+  value must be Approved by Founder. Otherwise the app refuses to start.
+- **The app never opens `DATA_DICTIONARY.md`** (ADR-0002, unchanged).
+
+### Entry point and start-up
+Unchanged: same `create_app` inputs, error codes, and check order. The new
+rules belong to the "data file" group, and they fail with
+`data_file_invalid`.
+
+### Test fixtures
+Unchanged: `client`, `fixed_clock`, `start_app`, and `caplog`, as defined
+in the Eliquis spec. No new fixture. No fake external services.
+`tests/conftest.py` needs no change for this spec. If the Engineer finds it
+does, the change must be explained in the code pull request.
+
+### Version fields
+Unchanged: `code_version` and `clinical_data_version` on every response,
+on every page that answers a `name`, and in every log record.
+
+### Approved data files
+`docs/clinical/data/storage.json`, unchanged by this spec (AC-3). Tests
+modify only copies of it, through `start_app`.
+
+### Code layout
+Unchanged. The changes stay inside the sensitive zones in
+`docs/SECURITY.md`:
+- `backend/clinical/` (loading and checks);
+- `backend/web/` (JSON and template).
+
+## Clinical content
+**None.** The three new data dictionary field entries define formats only:
+- `after_first_use_statement`;
+- `after_first_use_temperature_range`;
+- `after_first_use_duration`.
+
+All three are Draft and UNVERIFIED until the Founder approves them at Gate 2
+in this pull request. The first values come with
+`docs/specs/ozempic-pen-storage.md`.
+
+**When a value is past its re-check date or outside its effective dates:**
+unchanged. The record's "Not re-verified since [date]" warning covers its
+after-first-use values too, and they are still shown (AC-8).
+
+## Applicable skills
+- `clinical-schema-integrity`: applies. The group rule, the excerpt-inside
+  rule, and the `field_entries` rule must be enforced when the app loads
+  the file, not only described in the dictionary.
+- `clinical-testing-strategy`: applies. Changed core logic (loader) and
+  both routes. Unit tests are needed for every AC-9 case and for the
+  Eliquis regression. CI must run them.
+- `clinical-state-machines`: not applicable. No status changes.
+- `clinical-access-control`: not applicable. No patient-level or
+  organization-level data, no roles.
+- `clinical-concurrency`: not applicable. Read-only, no side effects.
+- `clinical-dependency-resilience`: not applicable. No external calls.
+- `clinical-interop-standards`: not applicable. No FHIR, NCPDP, or X12.
+- `clinical-hipaa-safeguards`: not applicable. No PHI.
+
+## Constraints and non-negotiables in play
+- **Breaking an existing interface:** this change is additive. Eliquis's
+  JSON gains three `null` keys and its page is unchanged (AC-1, AC-2). The
+  Founder decides at Q2 whether even that is acceptable.
+- **What a clinician sees:** this adds information shown to the user, so
+  it is an escalation by definition. That is why it is a spec.
+- **No new dependency.**
+- **No clinical value in code.** The labels are interface text, not
+  clinical content.
+- **Deterministic boundary:** no AI anywhere.
+- **Delivery order (Q1):** the code for this spec must be on `main`
+  before any record with the optional keys reaches `storage.json`. The
+  automatic checks run the full test suite on spec pull requests too.
+
+## Verification expectation
+- VE-1: Eliquis regression. The full Eliquis acceptance suite passes
+  against the new code and the unchanged `storage.json`. AC-5 of that suite
+  is as amended in this pull request (`Wegovy` and `Rybelsus` replace
+  `Ozempic` and `semaglutide`).
+- VE-2: The new values come from the data file, not code. With
+  `start_app`, change only the test copy's
+  `after_first_use_temperature_range` to another exact excerpt of its
+  `after_first_use_statement` (for example `20°C to 25°C`). The JSON and
+  the page show the new excerpt.
+- VE-3: An unapproved optional field entry is never served (AC-10). After
+  that failure, `client` is `None`.
+
+## Scope boundary
+- In scope:
+  - the three optional fields;
+  - the group rule and the excerpt rule;
+  - the `field_entries` rule;
+  - JSON and page display;
+  - the Eliquis regression.
+- Out of scope:
+  - any clinical value (see the companion spec);
+  - a product-presentation field to tell apart two products with the same
+    brand, generic, and dosage form (companion Q6);
+  - in-use storage that differs by condition (more than one
+    after-first-use paragraph);
+  - storage after mixing, travel guidance, and excursion advice;
+  - every other exclusion in the brief.
+
+## Regulatory checklist
+Proposed answers. The Founder's answers are pending. Recorded in
+`docs/regulatory/ozempic-pen-storage.md`, which covers both specs.
+- **SaMD:** proposed not a device function. The app shows general,
+  non-patient-specific storage text copied from public FDA labeling, with
+  the source. Based on FDA's *Clinical Decision Support Software* final
+  guidance (January 6, 2026, re-issued January 29, 2026). No newer version
+  was found on 2026-12-21.
+- **PHI / BAA:** proposed not applicable. No patient data.
+- **Information blocking:** proposed not applicable. No electronic health
+  information. Stale values are warned about, not withheld.
+
+## Review focus
+1. **Group-rule holes:** a record with one or two optional keys that still
+   loads, or an optional key in `field_entries` that no record uses.
+2. **Excerpt check against the wrong statement:** after-first-use excerpts
+   must be checked against `after_first_use_statement`, never against
+   `storage_statement`.
+3. **Escaping:** the new template lines use autoescaped expressions only.
+4. **Eliquis drift:** any change to Eliquis's JSON beyond the 3 `null`
+   keys, or any change to its page.
+5. **`null` shown as a value:** the page must never print "None",
+   "null", or an empty label.
+6. **Spec gaps:** anything a test couldn't be written from.
+
+## Open questions for the Founder
+Questions Q1 to Q4 below decide this spec. The rest are in the companion
+spec (`docs/specs/ozempic-pen-storage.md`), which uses the same numbering.
+
+- **Q1 (blocking): delivery order, and splitting into two specs.**
+  - **Proposed:** yes. Deliver in four pull requests (ADR-0003,
+    Consequences):
+    1. this spec pull request, which leaves `storage.json` unchanged;
+    2. the code pull request for this spec;
+    3. a data spec pull request that adds the Ozempic record;
+    4. the Test Author's pull request for the companion spec.
+  - **Reason:** putting the Ozempic record in `storage.json` now would stop
+    the current app from starting, because its loader refuses unknown keys
+    and Draft records. That fails every acceptance test, including
+    golden-set tests, which can never be overridden. It would also take
+    Eliquis down on `main`.
+  - **Why two specs and not one:** with one spec, the code pull request
+    would need the Ozempic golden set verified on `main` (guard check). The
+    verified rows would then become tests that fail, because the record
+    isn't there yet.
+  - **Alternative:** one spec, with the golden-set file added only in the
+    data pull request. This works only because the guard requires no
+    golden set at risk level 1. That is a loophole, so it is not
+    recommended.
+- **Q2: Eliquis JSON.**
+  - **Proposed:** the 3 keys always appear, as `null` for Eliquis. Its page
+    is unchanged, and its record in `storage.json` is unchanged byte for
+    byte. So Eliquis's JSON answer is not byte-for-byte unchanged: it gains
+    three `null` keys.
+  - **Reason:** one response shape for every product. `null` already means
+    "not stated" in this contract. I checked every approved Eliquis
+    acceptance test, and all still pass.
+  - **Alternative:** omit the keys when the record has none. Eliquis's
+    JSON would then be byte-identical, but shapes would vary by product.
+- **Q3: How products without after-first-use storage are shown.**
+  - **Proposed:** nothing new is shown, which is the same rule as a `null`
+    Freezing or Light line today.
+  - **Reason:** a line such as "After first use: not stated" would change
+    the approved Eliquis page. It would also add a per-product claim that
+    needs verifying.
+  - **Risk:** a reader could assume an opened product stores like an
+    unopened one. For Eliquis tablets that is the label's own silence.
+- **Q4: Field set.**
+  - **Proposed:** three fields (statement, temperature range, period).
+  - **Reason:** this matches the as-supplied block, with the full text
+    always shown plus labelled excerpts.
+  - **Alternative:** statement only (one field). This is simpler, with
+    fewer checks and tests, but there is no at-a-glance temperature or
+    "56 days" line.
+- **Risk level 1 and data classification unchanged:** please confirm.
+
+**`[rules]` items for the Founder:** none required.
+`scripts/validate_clinical_data.py` already requires a `field_entries` copy
+for every record key that is a dictionary field, and compares it.
