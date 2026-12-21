@@ -1,9 +1,73 @@
 # Spec: Eliquis storage lookup (tracer bullet)
-- Status: Approved by Founder (2026-12-20)
+- Status: Approved by Founder (2026-12-21) — first approved 2026-12-20; re-approved as amended 2026-12-21
 - Track: New app
 - Data classification: Public / no PHI (confirmed by the Founder 2026-12-20)
 - Risk level: 1 — Low: a reference lookup that shows public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation (confirmed by the Founder 2026-12-20).
   (charter Section 4a; Architect proposes, Founder confirms)
+
+## Amendment history
+- **2026-12-21, re-approved by the Founder (Wasem Gawish, PharmD,
+  2026-12-21) as amended** (AC-5, AC-8, AC-18 key rules, interface note).
+  Made for
+  `docs/specs/ozempic-pen-storage.md` (Q11) and
+  `docs/specs/after-first-use-storage.md`. Nothing about how Eliquis is
+  matched, stored, checked, or shown on the page changes.
+  - AC-5: `Ozempic` and `semaglutide` are replaced by `Wegovy` and
+    `Rybelsus`, because the Ozempic pen will be found.
+  - AC-18: records and `field_entries` may also carry the optional
+    after-first-use keys, under the rules in
+    `docs/specs/after-first-use-storage.md`.
+  - Interface contract: `ProductResult` also carries three after-first-use
+    keys, which are `null` for Eliquis.
+  - AC-8 (added after Codex round 2 P1 on PR #4, Founder's instruction):
+    its test data file keeps only the `field_entries` its records use, the
+    17 data keys. Without this, once the pen data lands, the three
+    after-first-use entries would stay with no record using them, start-up
+    would refuse the file, and AC-8's expected successful start would
+    fail.
+    - The Test Author updates this test, together with the AC-5 test, in
+      the companion code pull request (pull request 2), before the pen data
+      lands (pull request 3).
+  - **Data-file constraint used by these tests:** the Ozempic pen record is
+    appended after `eliquis-tablet`. `records[0]` stays `eliquis-tablet` in
+    `storage.json` before and after the data pull request.
+  - Golden-set row GS-013 is unchanged here. It changes to `found` in the
+    later data pull request that adds the Ozempic pen record.
+  - The Founder agreed to this amendment on 2026-12-21 (ozempic-pen-storage
+    Q11) and re-approved the amended spec the same day. Status is Approved
+    again.
+  - **Dependence on the live data file, checked again 2026-12-21** (Codex
+    P1, rounds 1 and 2, on PR #4). For each AC whose test builds data from
+    the live `records` or `field_entries`, after the pen data lands (pen
+    record valid and Approved, three extra `field_entries`):
+    - **AC-8:** it was broken, and is fixed by the amendment above. It kept
+      the live `field_entries` while replacing the records. (The earlier
+      check missed the `field_entries`.)
+    - **AC-13** (after the end date; combined reasons): changes only
+      `eliquis-tablet`'s `effective_until` in the full live file. The pen
+      record and its three entries stay together and valid, so the app
+      still starts. The tests query only `ELIQUIS`. Still valid.
+    - **AC-18 data-file and approval cases:** each changes `records[0]` or
+      one core `field_entries` value in the full live file, and expects a
+      refusal. Each still refuses for the same reason with the pen at
+      `records[1]`, because the pen record is valid and the extra entries
+      are used by it. Cases that refuse regardless (invalid JSON, top-level
+      shape, empty records) are unaffected. The start-up check order case
+      is also unaffected. All valid, given the constraint above
+      (`records[0]` is `eliquis-tablet`).
+    - **VE-2 and VE-6:** change only `eliquis-tablet` in the full live
+      file, by `product_id`, and expect a start (or `entry_not_approved`).
+      Still valid for the same reason as AC-13.
+    - **`start_app()` with no data** (AC-16, AC-17, AC-18 start, VE-4,
+      VE-6) writes the live file unchanged, which is valid with or without
+      the pen.
+    - **Golden set:** found by `product_id`. GS-013 changes in the data
+      pull request.
+  - The validator comparison (item (a) under "Constraints and
+    non-negotiables in play") landed in the Founder's rules pull request #3
+    on 2026-12-21. The interim unit test from item (b) is now redundant,
+    and its removal will be proposed in the next code pull request. Items
+    (a) to (c) are kept below as history.
 
 ## Objective
 A user (the Founder) types a brand or generic name and sees how the unopened
@@ -135,7 +199,8 @@ Definitions used below:
   - Whitespace inside the name is significant and is never collapsed.
 - AC-5: A name not in the data returns the AC-4 `not_found` response. Each
   of these inputs:
-  - `warfarin`, `Ozempic`, `semaglutide`;
+  - `warfarin`, `Wegovy`, `Rybelsus` (amended 2026-12-21; previously
+    `Ozempic`, `semaglutide`);
   - `ELIQUIS SPRINKLE` (same label, but not in this app's data);
   - `<script>alert(1)</script>`.
 - AC-6: There is no accent or Unicode folding. `Éliquis` and `ＥＬＩＱＵＩＳ`
@@ -159,8 +224,21 @@ Definitions used below:
   the text `Traceback` or `File "`.
 - AC-8: The results list holds every matching product, each once, ordered
   by `product_id` ascending.
-  - Test setup: use `start_app` with a data file holding the record plus an
-    exact copy of it whose `product_id` is `test-copy-a`.
+  - Test setup: use `start_app` with a data file built from `storage.json`
+    by structural changes only (amended 2026-12-21):
+    - `records` holds exactly two records: the record, and an exact copy
+      of it whose `product_id` is `test-copy-a`. No other record from the
+      file is kept.
+    - `field_entries` holds only the entries for the 17 data keys, copied
+      unchanged from the file. Any other entry in the file is dropped,
+      because no record in this test file uses it, and `field_entries` may
+      hold only the keys its records use
+      (`docs/specs/after-first-use-storage.md`). Today the file has no
+      other entries. After the Ozempic data pull request it also has the
+      three after-first-use entries.
+
+    So this setup gives the same test file before and after the pen data
+    lands.
   - Then `name=apixaban` returns `found` with exactly two results:
     - their `product_id`s are `["eliquis-tablet", "test-copy-a"]`, in that
       order;
@@ -310,7 +388,9 @@ Definitions used below:
        - the file is not valid JSON;
        - the top level is not an object with exactly the keys
          `field_entries` and `records`, with at least one record;
-       - a record is missing one of the 17 data keys, or has any other key;
+       - a record is missing one of the 17 data keys, or has any other key
+         (amended 2026-12-21: except the optional after-first-use keys,
+         allowed under the rules in `docs/specs/after-first-use-storage.md`);
        - a required text field (`product_id`, `brand_name`,
          `generic_name`, `dosage_form`, `storage_statement`,
          `storage_temperature_range`, `label_url`, `label_version`) is
@@ -332,7 +412,9 @@ Definitions used below:
          - `effective_until` neither such a date nor `open`;
          - `effective_until` before `effective_from`;
        - `field_entries` is missing one of the 17 data keys, has any other
-         key, or has a value other than `{"status": ..., "verification": ...}`
+         key (amended 2026-12-21: except an optional after-first-use key
+         that a record carries, per `docs/specs/after-first-use-storage.md`),
+         or has a value other than `{"status": ..., "verification": ...}`
          with values in the same formats as `entry_status` and
          `entry_verification`.
   3. **Approval** (from the copy in `storage.json` only), each →
@@ -383,7 +465,11 @@ app.
 | Over 100 characters after trimming | 400 | `invalid_input` | `[]` | `"Name is too long (maximum 100 characters)."` | `name_too_long` | `null` |
 
 `ProductResult` holds the 12 display keys, copied unchanged from the record,
-plus `freshness`, which is computed from the record's 5 approval keys:
+plus `freshness`, which is computed from the record's 5 approval keys.
+(Amended 2026-12-21: it also holds `after_first_use_statement`,
+`after_first_use_temperature_range`, and `after_first_use_duration`, each
+`null` for Eliquis. See `docs/specs/after-first-use-storage.md`. The Eliquis
+page does not change.)
 
 ```json
 {
@@ -730,6 +816,10 @@ product, and still shows the values (AC-12, AC-13).
 - Deferred:
   - Ozempic injection pen and Ozempic tablets: a later spec, as a data
     change plus golden-set rows (GS-013 becomes `found`).
+    - Amended 2026-12-21: the pen needs a contract change for its
+      after-first-use storage (`docs/specs/after-first-use-storage.md`,
+      ADR-0003). The pen itself is `docs/specs/ozempic-pen-storage.md`.
+      The tablets are still deferred.
   - Deployment and rollback: charter Section 11, Founder.
 
 ## Regulatory checklist
