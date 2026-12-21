@@ -1,8 +1,8 @@
 # Security: CORE Storage Lookup
 
 Foundation version, written with the spec `docs/specs/eliquis-storage-lookup.md`.
-The data classification was confirmed by the Founder on 2026-12-20. The rest of
-this file awaits the Founder's approval at the spec gate.
+The data classification, the threat model, and the access-rule assumption were
+approved by the Founder (Wasem Gawish, PharmD) on 2026-12-20, at the spec gate.
 
 ## Data classification
 **Public / no PHI**, confirmed by the Founder (Wasem Gawish, PharmD,
@@ -50,14 +50,16 @@ this list from main. Never list a `docs/` folder.
 - **Data classification (Public / no PHI):** confirmed by the Founder
   2026-12-20.
 - **This threat model and the access-rule assumption** (single local user,
-  local machine only): awaiting the Founder (spec gate).
+  local machine only): approved by the Founder (Wasem Gawish, PharmD)
+  2026-12-20, at the spec gate.
 - **Regulatory answers** (SaMD, PHI/BAA, information blocking): answered by
   the Founder 2026-12-20, all "not a device function / not applicable"; see
   `docs/regulatory/eliquis-storage-lookup.md`.
 - **`[rules]` item (Founder):** extend `scripts/validate_clinical_data.py` to
   compare the approval copy in `docs/clinical/data/storage.json` with
   `DATA_DICTIONARY.md` (ADR-0002).
-- **BAA:** not applicable if the classification is confirmed (no PHI).
+- **BAA:** not applicable: the classification was confirmed as Public / no
+  PHI by the Founder 2026-12-20.
 - **IT, compliance, privacy officer:** none needed for a Public / no PHI app
   run locally by the Founder. Revisit if the app is ever deployed or shared.
 - **Full security review before first release:** owned by the Founder
