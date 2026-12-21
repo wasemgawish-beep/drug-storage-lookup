@@ -2,8 +2,12 @@
 # The Engineer adds an app's own libraries here, only with the Owner's approval
 # (a new dependency is a stop-and-ask item in CLAUDE.md), and pins exact versions
 # once the app has its first feature.
-fastapi
-uvicorn[standard]
-pydantic
-sqlalchemy
-alembic
+#
+# Pinned at the first feature (eliquis-storage-lookup). sqlalchemy and alembic were
+# removed: this app has no database (ADR-0001). jinja2 renders the one page, with
+# autoescaping always on (Founder-approved 2026-12-20; pip-audit: no known
+# vulnerabilities in 3.1.6 or its dependency markupsafe 3.0.4).
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+jinja2==3.1.6

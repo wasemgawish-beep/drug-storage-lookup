@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CORE Storage Lookup</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    .result { border: 1px solid #999; border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; }
+    .warning { border-left: 4px solid #b00020; padding-left: 0.5rem; font-weight: bold; }
+    .label { font-weight: bold; }
+    footer { margin-top: 2rem; font-size: 0.85rem; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>CORE Storage Lookup</h1>
+  <form method="get" action="/">
+    <label for="name">Brand or generic name</label>
+    <input id="name" name="name" type="text" maxlength="200" required>
+    <button type="submit">Look up</button>
+  </form>
+
+  {% if answer is not none %}
+    {% if answer.status == "invalid_input" %}
+      <p role="alert">{{ answer.message }}</p>
+    {% elif answer.status == "not_found" %}
+      <p>No storage information found for "{{ answer.query }}".</p>
+    {% else %}
+      {% for product, freshness in answer.results %}
+      <section class="result">
+        <h2>{{ product.display.brand_name }} ({{ product.display.generic_name }}), {{ product.display.dosage_form }}</h2>
+        {% if freshness.warning is not none %}
+        <p class="warning" role="alert">{{ freshness.warning }}</p>
+        {% endif %}
+        <p><span class="label">Storage statement:</span> {{ product.display.storage_statement }}</p>
+        <p><span class="label">Temperature:</span> {{ product.display.storage_temperature_range }}</p>
+        {% if product.display.storage_excursion is not none %}
+        <p><span class="label">Excursions:</span> {{ product.display.storage_excursion }}</p>
+        {% endif %}
+        {% if product.display.do_not_freeze is not none %}
+        <p><span class="label">Freezing:</span> {{ product.display.do_not_freeze }}</p>
+        {% endif %}
+        {% if product.display.protect_from_light is not none %}
+        <p><span class="label">Light:</span> {{ product.display.protect_from_light }}</p>
+        {% endif %}
+        {% if product.display.protect_from_moisture is not none %}
+        <p><span class="label">Moisture:</span> {{ product.display.protect_from_moisture }}</p>
+        {% endif %}
+        <p><span class="label">Source:</span> <a href="{{ product.display.label_url }}">{{ product.display.label_version }}</a></p>
+        <p><span class="label">Last verified:</span> {{ freshness.last_verified }}</p>
+      </section>
+      {% endfor %}
+    {% endif %}
+  {% endif %}
+
+  <footer>
+    <p>Code version: {{ code_version }}</p>
+    <p>Clinical-data version: {{ clinical_data_version }}</p>
+  </footer>
+</body>
+</html>

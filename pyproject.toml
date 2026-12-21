@@ -1,0 +1,5 @@
+# Test settings only. Without this, `pytest` (run from the repository root, as the
+# automatic checks and the pre-push hook do) cannot import the app's `backend`
+# package, because pytest does not put the current folder on the import path.
+[tool.pytest.ini_options]
+pythonpath = ["."]
