@@ -1,6 +1,8 @@
 # Acceptance Test Traceability Matrix
 
-Spec: `docs/specs/eliquis-storage-lookup.md` (Approved by Founder 2026-12-20)
+## Feature 1: Eliquis storage lookup (tracer bullet)
+
+Spec: `docs/specs/eliquis-storage-lookup.md` (Approved by Founder 2026-12-20; re-approved as amended 2026-12-21)
 Test file: `tests/acceptance/test_eliquis_storage_lookup.py`
 Golden set: `docs/clinical/golden_sets/eliquis-storage-lookup.csv`
 
@@ -10,10 +12,10 @@ Golden set: `docs/clinical/golden_sets/eliquis-storage-lookup.csv`
 | AC-2 | `test_AC_2_generic_name_match_identical_except_query` | N/A (equivalence check; non-matches covered in AC-4/AC-5) | Written |
 | AC-3 | `test_AC_3_case_and_surrounding_whitespace_ignored` | N/A (internal whitespace and non-folded Unicode covered in AC-4/AC-6) | Written |
 | AC-4 | `test_AC_4_partial_misspelled_and_internal_whitespace_not_found` | Yes | Written |
-| AC-5 | `test_AC_5_unknown_names_not_found` | Yes | Written |
+| AC-5 | `test_AC_5_unknown_names_not_found` (amended 2026-12-21: `Wegovy` and `Rybelsus` replace `Ozempic` and `semaglutide`) | Yes | Updated |
 | AC-6 | `test_AC_6_no_accent_or_unicode_folding` | Yes | Written |
 | AC-7 | `test_AC_7_invalid_input_rejected_safely`, `test_AC_7_max_length_boundary_100_code_points_accepted` | Yes | Written |
-| AC-8 | `test_AC_8_multiple_matching_products_ordered_by_product_id` | Yes (input file ordered reverse to verify sorting) | Written |
+| AC-8 | `test_AC_8_multiple_matching_products_ordered_by_product_id` (amended 2026-12-21: test data keeps only the 17 `field_entries` its records use) | Yes (input file ordered reverse to verify sorting) | Updated |
 | AC-9 | `test_AC_9_json_shows_exact_unopened_storage_fields`, `test_AC_9_page_shows_unopened_storage_labels_and_omits_nulls` | Yes (verifies null fields omit their labels) | Written |
 | AC-10 | `test_AC_10_source_link_and_version_shown_in_json_and_page` | N/A (invalid URL rejected at start-up in AC-18) | Written |
 | AC-11 | `test_AC_11_current_date_freshness_status_and_no_warning` | Yes (verifies warning absent on current date) | Written |
@@ -31,3 +33,29 @@ Golden set: `docs/clinical/golden_sets/eliquis-storage-lookup.csv`
 | VE-5 | `test_VE_5_no_user_free_text_reaches_logs` | Yes | Written |
 | VE-6 | `test_VE_6_approval_and_freshness_come_only_from_data_file` | Yes | Written |
 | Golden set (GS-001 to GS-017) | `test_golden_set_eliquis_storage_lookup` (17 verified rows loaded dynamically from CSV) | Yes | Written |
+
+---
+
+## Feature 2: After-first-use storage fields (contract change)
+
+Spec: `docs/specs/after-first-use-storage.md` (Approved by Founder 2026-12-21)
+Test file: `tests/acceptance/test_after_first_use_storage.py`
+Golden set: None (contract change only; adds no clinical values; tests read `docs/clinical/data/storage.json` dynamically)
+
+| Criterion | Test(s) | Covers failure cases? | Status |
+|---|---|---|---|
+| AC-1 | `test_AC_1_eliquis_json_has_three_null_optional_keys_and_no_other_new_keys` | Yes (verifies exact 15 display keys + `freshness`, no approval or extra keys) | Written |
+| AC-2 | `test_AC_2_eliquis_page_unchanged_and_omits_new_labels` | Yes (verifies none of the 3 new page labels appears on Eliquis page) | Written |
+| AC-3 | `test_AC_3_data_file_without_optional_keys_starts_and_returns_ac1_result` | Yes (verifies live Eliquis record carries no optional keys and Eliquis-only file starts) | Written |
+| AC-4 | `test_AC_4_json_returns_test_copy_with_after_first_use_and_eliquis_with_nulls` | Yes (verifies null optional keys on Eliquis and null duration on test copy) | Written |
+| AC-5 | `test_AC_5_page_shows_after_first_use_for_test_copy_and_omits_for_eliquis` | Yes (verifies null duration label omitted and Eliquis block omits all 3 new labels) | Written |
+| AC-6 | `test_AC_6_page_shows_non_null_after_first_use_duration` | Yes (verifies Eliquis block still omits all 3 new labels when test copy has duration) | Written |
+| AC-7 | `test_AC_7_page_escapes_after_first_use_values_and_user_input` | Yes (XSS probe in all 3 after-first-use fields and in user input) | Written |
+| AC-8 | `test_AC_8_after_first_use_follows_record_freshness`, `test_AC_8_only_test_copy_past_recheck_date_warns_without_withholding` | Yes (past re-check date warns without withholding; isolates warning to stale block) | Written |
+| AC-9 | `test_AC_9_invalid_after_first_use_data_refuses_start`, `test_AC_9_excerpt_checked_against_after_first_use_statement_only` | Yes (partial group, bad statement, bad excerpts, wrong-statement excerpt, `field_entries` mismatch, malformed optional entry, unknown keys) | Written |
+| AC-10 | `test_AC_10_unapproved_optional_field_entry_refuses_start`, `test_AC_10_data_file_invalid_beats_unapproved_optional_field_entry` | Yes (Draft/Expired/Replaced/UNVERIFIED optional entries, plus `data_file_invalid` precedence) | Written |
+| AC-11 | `test_AC_11_startup_check_order_unchanged_with_optional_fields` (plus existing Eliquis AC-18 tests) | Yes | Written |
+| AC-12 | `test_AC_12_logs_and_version_labels_unchanged_for_after_first_use_results` | Yes (checks exact log keys, `not_reverified_product_ids`, version labels, and that search term is never logged) | Written |
+| VE-1 | `test_VE_1_eliquis_regression_api_and_page_with_live_data` (plus full `test_eliquis_storage_lookup.py` suite with amended AC-5 and AC-8) | Yes | Written |
+| VE-2 | `test_VE_2_after_first_use_values_come_from_data_file_not_code` | Yes (confirms changed excerpt appears and original range does not appear under `Temperature after first use:`) | Written |
+| VE-3 | `test_VE_3_unapproved_optional_field_entry_never_served` | Yes (confirms `started is False`, `error_code == "entry_not_approved"`, and `client is None`) | Written |

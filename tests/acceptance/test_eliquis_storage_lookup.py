@@ -393,8 +393,8 @@ def test_AC_4_partial_misspelled_and_internal_whitespace_not_found(
     "raw_input",
     [
         "warfarin",
-        "Ozempic",
-        "semaglutide",
+        "Wegovy",
+        "Rybelsus",
         "ELIQUIS SPRINKLE",
         "<script>alert(1)</script>",
     ],
@@ -404,7 +404,8 @@ def test_AC_5_unknown_names_not_found(
 ) -> None:
     """AC-5: A name not in the data returns the AC-4 `not_found` response. Each
     of these inputs:
-    - `warfarin`, `Ozempic`, `semaglutide`;
+    - `warfarin`, `Wegovy`, `Rybelsus` (amended 2026-12-21; previously
+      `Ozempic`, `semaglutide`);
     - `ELIQUIS SPRINKLE` (same label, but not in this app's data);
     - `<script>alert(1)</script>`.
     """
@@ -538,15 +539,23 @@ def test_AC_8_multiple_matching_products_ordered_by_product_id(
 ) -> None:
     """AC-8: The results list holds every matching product, each once, ordered
     by `product_id` ascending.
-    - Test setup: use `start_app` with a data file holding the record plus an
-      exact copy of it whose `product_id` is `test-copy-a`.
+    - Test setup: use `start_app` with a data file built from `storage.json`
+      by structural changes only (amended 2026-12-21):
+      - `records` holds exactly two records: the record, and an exact copy
+        of it whose `product_id` is `test-copy-a`. No other record from the
+        file is kept.
+      - `field_entries` holds only the entries for the 17 data keys, copied
+        unchanged from the file. Any other entry in the file is dropped,
+        because no record in this test file uses it, and `field_entries` may
+        hold only the keys its records use
+        (`docs/specs/after-first-use-storage.md`).
     - Then `name=apixaban` returns `found` with exactly two results:
       - their `product_id`s are `["eliquis-tablet", "test-copy-a"]`, in that
         order;
       - each has its own `brand_name`, `generic_name`, and `dosage_form`.
     - This test copies the real record. It invents no new clinical value.
     """
-    data = _load_approved_data()
+    raw_data = _load_approved_data()
     real_record = _load_eliquis_record()
     effective_from, _ = _assert_date_preconditions(real_record)
     fixed_clock.set(effective_from)
@@ -554,7 +563,12 @@ def test_AC_8_multiple_matching_products_ordered_by_product_id(
     copied_record = copy.deepcopy(real_record)
     copied_record["product_id"] = "test-copy-a"
     # Place test-copy-a first in the file so ascending sort is genuinely exercised.
-    data["records"] = [copied_record, copy.deepcopy(real_record)]
+    data = {
+        "field_entries": {
+            key: copy.deepcopy(raw_data["field_entries"][key]) for key in DATA_KEYS
+        },
+        "records": [copied_record, copy.deepcopy(real_record)],
+    }
 
     started = start_app(data_text=json.dumps(data))
     assert started.started is True

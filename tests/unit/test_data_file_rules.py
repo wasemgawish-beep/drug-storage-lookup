@@ -15,7 +15,13 @@ from typing import Any
 
 import pytest
 
-from backend.clinical.data import DATA_KEYS, DISPLAY_KEYS, DataFileError, load_products
+from backend.clinical.data import (
+    DATA_KEYS,
+    DISPLAY_KEYS,
+    OPTIONAL_KEYS,
+    DataFileError,
+    load_products,
+)
 
 REAL_DATA_FILE = (
     Path(__file__).resolve().parents[2] / "docs" / "clinical" / "data" / "storage.json"
@@ -55,9 +61,15 @@ def test_real_file_loads_with_display_values_unchanged() -> None:
     )
     by_id = {r["product_id"]: r for r in data["records"]}
     for product in products:
-        assert product.display == {
-            k: by_id[product.product_id][k] for k in DISPLAY_KEYS
+        record = by_id[product.product_id]
+        assert {k: product.display[k] for k in DISPLAY_KEYS} == {
+            k: record[k] for k in DISPLAY_KEYS
         }
+        # The optional after-first-use keys are always present: copied when the
+        # record carries them, None when it doesn't.
+        assert set(product.display) == set(DISPLAY_KEYS) | set(OPTIONAL_KEYS)
+        for key in OPTIONAL_KEYS:
+            assert product.display[key] == record.get(key)
 
 
 def test_products_are_sorted_by_product_id_whatever_the_file_order(
