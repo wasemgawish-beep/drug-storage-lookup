@@ -59,3 +59,30 @@ Golden set: None (contract change only; adds no clinical values; tests read `doc
 | VE-1 | `test_VE_1_eliquis_regression_api_and_page_with_live_data` (plus full `test_eliquis_storage_lookup.py` suite with amended AC-5 and AC-8) | Yes | Written |
 | VE-2 | `test_VE_2_after_first_use_values_come_from_data_file_not_code` | Yes (confirms changed excerpt appears and original range does not appear under `Temperature after first use:`) | Written |
 | VE-3 | `test_VE_3_unapproved_optional_field_entry_never_served` | Yes (confirms `started is False`, `error_code == "entry_not_approved"`, and `client is None`) | Written |
+
+---
+
+## Feature 3: Ozempic (semaglutide) injection pen storage
+
+Spec: `docs/specs/ozempic-pen-storage.md` (Gate 1 Approved by Founder 2026-12-21; Gate 2 clinical values and golden set verified by Founder 2026-12-22)
+Test file: `tests/acceptance/test_ozempic_pen_storage.py`
+Golden set: `docs/clinical/golden_sets/ozempic-pen-storage.csv`
+
+| Criterion | Test(s) | Covers failure cases? | Status |
+|---|---|---|---|
+| AC-1 | `test_AC_1_exact_brand_name_returns_ozempic_pen` | Yes (verifies exact 15 display keys + `freshness`, JSON `null`s preserved, and approval keys excluded from top-level response) | Written |
+| AC-2 | `test_AC_2_generic_name_identical_to_ac1_except_query` | N/A (equivalence check; non-matches and cross-matches covered in AC-4/AC-5) | Written |
+| AC-3 | `test_AC_3_case_and_surrounding_whitespace_ignored` | N/A (partial/misspelled/excluded names covered in AC-4) | Written |
+| AC-4 | `test_AC_4_excluded_partial_and_misspelled_names_not_found` | Yes | Written |
+| AC-5 | `test_AC_5_no_cross_matching_between_eliquis_and_ozempic` | Yes (verifies neither drug cross-matches the other) | Written |
+| AC-6 | `test_AC_6_page_shows_pen_before_and_after_first_use_and_omits_null_labels` | Yes (verifies null fields omit `Excursions:`, `Light:`, `Moisture:` labels and stale warning is absent on current date) | Written |
+| AC-7 | `test_AC_7_json_after_first_use_copied_unchanged_and_non_null` | Yes (verifies none of the 3 after-first-use fields is `null` and excerpts appear inside the statement) | Written |
+| AC-8 | `test_AC_8_current_date_freshness` | Yes (verifies `reasons` empty and `warning` is `null` on current date) | Written |
+| AC-9 | `test_AC_9_past_recheck_date_warns_without_withholding`, `test_AC_9_on_recheck_date_boundary_is_current` | Yes (past re-check date warns without withholding; boundary on `recheck_date` stays current) | Written |
+| AC-10 | `test_AC_10_before_effective_from_warns_without_withholding` | Yes (before `effective_from` warns without withholding) | Written |
+| AC-11 | `test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_term` | Yes (verifies search terms never logged and stale lookups appear in `not_reverified_product_ids`) | Written |
+| AC-12 | `test_AC_12_unmodified_data_starts_and_unapproved_pen_refuses_start` | Yes (Draft, Expired, Replaced, and UNVERIFIED pen records fail closed with `entry_not_approved` and `client is None`) | Written |
+| AC-13 (Golden set OZ-001 to OZ-016) | `test_AC_13_golden_set_ozempic_pen_storage` (16 verified rows loaded dynamically from CSV) | Yes (includes not-found, stale/freshness boundary, and invalid-input rows) | Written |
+| VE-1 | `test_VE_1_wrong_product_never_shown` | Yes (verifies AC-4 names never show storage on API/page, AC-5 searches never cross-match, and invalid/malicious input is rejected safely without stack traces) | Written |
+| VE-2 | `test_VE_2_pen_values_come_from_data_file_not_code` | Yes (confirms replaced excerpt appears and original duration is absent from the page segment) | Written |
+| VE-3 | `test_VE_3_eliquis_unchanged_with_pen_record_present` (plus full `test_eliquis_storage_lookup.py` suite) | Yes (verifies Eliquis page omits all 3 after-first-use labels and GS-013 matches `ozempic-pen`) | Written |
