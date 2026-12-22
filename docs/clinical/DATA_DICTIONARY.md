@@ -228,11 +228,37 @@ Who read it, and how (provenance):
   2026-12-22 from
   https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/27f15fac-7d98-4114-a2ec-92494a91da98.xml
   and reported the title, versions, How Supplied, and the two storage
-  paragraphs (whitespace collapsed). The Engineer will re-check the final
-  values byte for byte against that XML before the data pull request.
+  paragraphs (whitespace collapsed).
 - The Architect read the same XML on 2026-12-22 through a web tool that
   summarizes pages, in parts. It gave the same storage text, split into
   text runs as quoted below. The Founder has not checked anything yet.
+- **Engineer's re-download and byte-for-byte check (2026-12-22), recorded
+  for the Founder's Gate 2 review.** The Engineer (Claude Code) downloaded
+  history.json and the SPL XML again on 2026-12-22 from
+  https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/27f15fac-7d98-4114-a2ec-92494a91da98/history.json
+  and the matching .xml. This is not a verification or an approval: the
+  ozempic-tablet row stays Draft / UNVERIFIED until the Founder verifies
+  the values at Gate 2 in the data pull request. The Engineer found:
+  - SPL version 14 (published Aug 19, 2026) is still the latest; document
+    effectiveTime 20260130.
+  - Checked against Section 16 (LOINC code 34069-5), with whitespace in
+    text runs collapsed to single spaces: storage_statement equals
+    paragraph 1, then one space, then paragraph 2, exactly.
+  - storage_temperature_range, storage_excursion, and protect_from_moisture
+    each occur exactly once inside storage_statement.
+  - The only non-ASCII character in the values is U+00B0 DEGREE SIGN; there
+    are no non-breaking spaces.
+  - Section 16 says nothing about freezing or light, so do_not_freeze and
+    protect_from_light are null.
+  - "Revised: 1/2026" is the only "Revised" string in the XML.
+  - "oral semaglutide" appears in the SPL (product data). It is not a
+    search name (spec Q2).
+  - A simulation of the approval commit (Gate 2 date 2026-12-22, re-check
+    2027-01-21) in a scratch copy passed the validator (also with
+    --expiring-within 14) and all 446 tests. Reverting OZ-003 or GS-013 to
+    "ozempic-pen" made the golden tests fail, so those rows are exercised.
+    The OT rows are not exercised by any test until the tablet acceptance
+    tests (spec delivery step 4).
 
 Section 16, HOW SUPPLIED/STORAGE AND HANDLING, "Storage and Handling". Two
 paragraphs, as read (the first is split into three text runs in the XML,
