@@ -28,7 +28,7 @@ for every entry; the Owner opens the source and verifies it before approving.
 | after_first_use_temperature_range | The storage temperature (or temperatures) after first use, as worded in the after-first-use statement. Shown under "Temperature after first use:". | Optional group key (ADR-0003). When the group is present: text that appears exactly, character for character, inside the same record's after_first_use_statement (never checked against storage_statement), or null when that statement gives no temperature. No numbers are parsed or converted. | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Accepted). Each value cites its product entry | 2026-12-21 | open | Approved | Approved by Founder 2026-12-21 | not needed: defines a format; the value is re-checked on its product entry |
 | after_first_use_duration | How long the label says the product can be stored after first use, as worded in the after-first-use statement (for example a number of days). Shown under "Storage period after first use:". The app never computes a date from it. | Optional group key (ADR-0003). When the group is present: text that appears exactly inside the same record's after_first_use_statement, or null when that statement gives no period. Null never means "no limit." | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Accepted). Each value cites its product entry | 2026-12-21 | open | Approved | Approved by Founder 2026-12-21 | not needed: defines a format; the value is re-checked on its product entry |
 | ozempic-pen | Product entry for OZEMPIC (semaglutide) injection, solution, single-patient-use pens (all three pen presentations on the label: 2 mg/3 mL, 4 mg/3 mL, 8 mg/3 mL). Not the single-dose prefilled syringes on the same label, and not Ozempic tablets (separate label). Covers the record in storage.json whose product_id is ozempic-pen, once the data pull request adds it. Its storage_* values come from the label's "Prior to first use" paragraph (the unopened pen) and its after_first_use_* values from the "After first use" paragraph (the statement also includes the needle paragraph that follows it, spec Q8), all in Section 16 "Recommended Storage Conditions for OZEMPIC". This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-pen (added by the data pull request; none before it) | FDA label on DailyMed: OZEMPIC- semaglutide injection, solution (Novo Nordisk Pharmaceutical Industries, LP; same label also covers single-dose prefilled syringes). SET ID adec4fd2-6858-4c99-91d4-531f5f2a2d79, SPL version 20, effective 2026-06-01, published on DailyMed 2026-06-10, label highlights "Revised: 5/2026". Section 16, How Supplied/Storage and Handling, "Recommended Storage Conditions for OZEMPIC", single-patient-use pens. https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79 (verbatim quote below the table) | 2026-06-01 | open | Approved | Approved by Founder 2026-12-22 | Every 30 days (this label had three versions in 2026: SPL 18 January, 19 May, 20 June; the brief flags semaglutide labeling changes; Founder decision 2026-12-21, spec Q10). The first date is 30 days after the Founder's Gate 2 approval in the data pull request. Next: 2027-01-21 |
-| ozempic-tablet | Product entry for OZEMPIC (semaglutide) tablets, all three strengths on the label (1.5 mg, 4 mg, 9 mg; bottle of 30). Not RYBELSUS (same label; not a search name, spec ozempic-tablet-storage Q1). Covers the record in storage.json whose product_id is ozempic-tablet, once the data pull request's approval commit adds it (it is never added as Draft). Its storage_* values come from Section 16 "Storage and Handling", both paragraphs, which cover the bottle as supplied. It carries no after_first_use_* keys: Section 16 has no after-first-use paragraph. This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-tablet, as records[2] after eliquis-tablet and ozempic-pen (added by the data pull request's approval commit; none before it) | FDA label on DailyMed: OZEMPIC (ORAL SEMAGLUTIDE) TABLET RYBELSUS (ORAL SEMAGLUTIDE) TABLET (Novo Nordisk Pharmaceutical Industries, LP; one label for both brands). SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, SPL version 14 (latest; published on DailyMed 2026-08-19), document and Section 16 effectiveTime 2026-01-30, label "Revised: 1/2026" (to confirm on the DailyMed page at Gate 2). Section 16, How Supplied/Storage and Handling, "Storage and Handling". https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=27f15fac-7d98-4114-a2ec-92494a91da98 (verbatim quote below the table) | 2026-01-30 | open | Draft | UNVERIFIED | Every 30 days (this label was re-published three times in 2026: SPL 12 February, 13 May, 14 August; the brief flags semaglutide labeling changes; spec ozempic-tablet-storage D6). The first date is 30 days after the Founder's Gate 2 approval in the data pull request. Provisional, only because this cell needs a date: 2027-01-22 |
+| ozempic-tablet | Product entry for OZEMPIC (semaglutide) tablets, all three strengths on the label (1.5 mg, 4 mg, 9 mg; bottle of 30). Not RYBELSUS (same label; not a search name, spec ozempic-tablet-storage Q1). Covers the record in storage.json whose product_id is ozempic-tablet (added, already Approved, by the data pull request's approval commit; it was never added as Draft). Its storage_* values come from Section 16 "Storage and Handling", both paragraphs, which cover the bottle as supplied. It carries no after_first_use_* keys: Section 16 has no after-first-use paragraph. This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-tablet, as records[2] after eliquis-tablet and ozempic-pen (added by the data pull request's approval commit, PR #11; none before it) | FDA label on DailyMed: OZEMPIC (ORAL SEMAGLUTIDE) TABLET RYBELSUS (ORAL SEMAGLUTIDE) TABLET (Novo Nordisk Pharmaceutical Industries, LP; one label for both brands). SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, SPL version 14 (latest; published on DailyMed 2026-08-19), document and Section 16 effectiveTime 2026-01-30, label "Revised: 1/2026" (confirmed by the Founder on the DailyMed page, at the end of the Highlights of Prescribing Information, 2026-12-22). Section 16, How Supplied/Storage and Handling, "Storage and Handling". https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=27f15fac-7d98-4114-a2ec-92494a91da98 (verbatim quote below the table) | 2026-01-30 | open | Approved | Approved by Founder 2026-12-22 | Every 30 days (this label was re-published three times in 2026: SPL 12 February, 13 May, 14 August; the brief flags semaglutide labeling changes; spec ozempic-tablet-storage D6). The first date is 30 days after the Founder's Gate 2 approval in the data pull request. Next: 2027-01-21 |
 
 ## Source notes (for the Founder's verification)
 
@@ -214,7 +214,7 @@ What the Architect found, for the Founder to confirm against the source:
 - **Out of scope and not used:** the Medication Guide and the Instructions for
   Use storage wording.
 
-### ozempic-tablet: verbatim label text (UNVERIFIED, for the Founder's check)
+### ozempic-tablet: verbatim label text (verified by the Founder at Gate 2, 2026-12-22)
 
 Source: DailyMed, SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, title
 "OZEMPIC (ORAL SEMAGLUTIDE) TABLET RYBELSUS (ORAL SEMAGLUTIDE) TABLET [NOVO
@@ -231,14 +231,14 @@ Who read it, and how (provenance):
   paragraphs (whitespace collapsed).
 - The Architect read the same XML on 2026-12-22 through a web tool that
   summarizes pages, in parts. It gave the same storage text, split into
-  text runs as quoted below. The Founder has not checked anything yet.
+  text runs as quoted below.
 - **Engineer's re-download and byte-for-byte check (2026-12-22), recorded
   for the Founder's Gate 2 review.** The Engineer (Claude Code) downloaded
   history.json and the SPL XML again on 2026-12-22 from
   https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/27f15fac-7d98-4114-a2ec-92494a91da98/history.json
-  and the matching .xml. This is not a verification or an approval: the
-  ozempic-tablet row stays Draft / UNVERIFIED until the Founder verifies
-  the values at Gate 2 in the data pull request. The Engineer found:
+  and the matching .xml. This check was not itself a verification or an
+  approval; the Founder's Gate 2 verification is recorded below. The
+  Engineer found:
   - SPL version 14 (published Aug 19, 2026) is still the latest; document
     effectiveTime 20260130.
   - Checked against Section 16 (LOINC code 34069-5), with whitespace in
@@ -259,6 +259,26 @@ Who read it, and how (provenance):
     "ozempic-pen" made the golden tests fail, so those rows are exercised.
     The OT rows are not exercised by any test until the tablet acceptance
     tests (spec delivery step 4).
+- **Founder's review (Gate 2, 2026-12-22).** The Founder verified the
+  ozempic-tablet values against the source and approved the entry, in
+  these words: "Gate 2 approval, Wasem Gawish, PharmD, 2026-12-22: I
+  verified the ozempic-tablet record against the DailyMed OZEMPIC /
+  RYBELSUS tablets label, SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, SPL
+  version 14 (effective 2026-01-30), Section 16 Storage and Handling:
+  storage_statement, storage_temperature_range, storage_excursion,
+  protect_from_moisture, brand, generic, dosage form "tablet", label_url,
+  and the null do_not_freeze and protect_from_light. All match."
+  - label_version decision: "label_version stays "DailyMed SPL version 14
+    (effective 2026-01-30); label Revised: 1/2026"."
+  - Correction for the record, in the Founder's words: "I confirmed
+    "Revised: 1/2026" at the end of the Highlights of Prescribing
+    Information on the DailyMed page, not only in the Medication Guide."
+  - Entry decision: "Approved by Founder 2026-12-22, re-check every 30
+    days, next 2027-01-21."
+  - The ozempic-tablet row in the table is Approved by Founder 2026-12-22.
+    The record was added to storage.json as records[2], already Approved
+    with recheck_date 2027-01-21, in the same commit (the data pull
+    request, PR #11).
 
 Section 16, HOW SUPPLIED/STORAGE AND HANDLING, "Storage and Handling". Two
 paragraphs, as read (the first is split into three text runs in the XML,
@@ -268,7 +288,8 @@ joined here with single spaces):
 
 > Store tablets in the original bottle until use to protect tablets from moisture. Store product in a dry place away from moisture.
 
-What the Architect found, for the Founder to confirm against the source:
+What the Architect found, for the Founder to confirm against the source
+(confirmed at Gate 2, 2026-12-22; see the Founder's review above):
 - **No after-first-use paragraph.** Section 16 says nothing about storage
   after the bottle is opened. So the record carries no after_first_use_*
   keys.
@@ -282,10 +303,14 @@ What the Architect found, for the Founder to confirm against the source:
     semaglutide", ingredient substance "SEMAGLUTIDE", form "TABLET". The
     DailyMed page title uses "oral semaglutide".
 - **"Revised" date:** the Medication Guide says "Revised: 1/2026". The
-  Highlights "Revised:" line was not found in the parts of the XML read.
-  DailyMed likely renders it from the effective date 2026-01-30, as it did
-  for the pen. To confirm on the DailyMed page at Gate 2.
-- **Please check these characters against the label itself:**
+  Highlights "Revised:" line was not found in the parts of the XML the
+  Architect read, and the Architect guessed DailyMed renders it from the
+  effective date 2026-01-30, as for the pen. Resolved at Gate 2: the
+  Founder confirmed "Revised: 1/2026" at the end of the Highlights of
+  Prescribing Information on the DailyMed page, 2026-12-22.
+- **Characters checked against the label itself** (resolved: the Founder
+  verified storage_statement, storage_excursion and the other values at
+  Gate 2, 2026-12-22; "All match"):
   - the degree signs;
   - "excursions permitted to 15°C to 30°C" ("to", where the Eliquis label
     says "between");
