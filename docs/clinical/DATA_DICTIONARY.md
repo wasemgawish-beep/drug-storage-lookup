@@ -118,6 +118,35 @@ What the Architect found, for the Founder to confirm against the source:
 
   The Founder moved this check to the data pull request (spec Q16), where
   the values are verified at Gate 2.
+- **Engineer's byte-for-byte check against the official SPL XML (2026-12-21),
+  recorded for the Founder's Gate 2 review.** The Engineer (Claude Code) ran
+  this check on 2026-12-21. The Founder has not checked these findings yet. It
+  is not a verification or an approval: the entry stays Draft / UNVERIFIED
+  until the Founder verifies the values at Gate 2 in the data pull request.
+  The Engineer downloaded the SPL XML on 2026-12-21 from
+  https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/adec4fd2-6858-4c99-91d4-531f5f2a2d79.xml
+  and compared the proposed values below with it. It found:
+  - SPL versionNumber 20, effectiveTime 20260601. In DailyMed's version
+    history, 20 is the latest (published Jun 10, 2026).
+  - storage_statement, storage_temperature_range, and do_not_freeze each
+    appear exactly in the label text.
+  - after_first_use_statement equals the label's "After first use of the
+    OZEMPIC pen…" paragraph, then one space, then the "Always remove and
+    safely discard the needle…" paragraph. Both paragraphs are exact. The
+    needle paragraph occurs once in the label.
+  - after_first_use_temperature_range and after_first_use_duration ("56
+    days") are inside after_first_use_statement.
+  - The only non-ASCII character in the values is U+00B0 DEGREE SIGN (so the
+    degree signs are correct and there are no non-breaking spaces).
+  - "Revised: 5/2026" does **not** appear literally in the XML. The newest
+    section effectiveTimes, including Section 16 HOW SUPPLIED/STORAGE AND
+    HANDLING, are 20260519. That is likely what the DailyMed page renders as
+    "Revised: 5/2026". Elsewhere in the XML, the Instructions for Use say
+    "Revised: June/2026" and the Medication Guide says "Revised: 01/2025".
+  - Still open for Gate 2 (Q16): the wording of label_version, whose
+    proposed value (spec docs/specs/ozempic-pen-storage.md) ends "label
+    Revised: 5/2026". The Founder decides it at Gate 2, before the record is
+    added to storage.json.
 - **Proposed values for the ozempic-pen record**, each an exact copy or
   excerpt of the quotes above (spec docs/specs/ozempic-pen-storage.md):
   - brand_name: OZEMPIC
@@ -144,8 +173,8 @@ What the Architect found, for the Founder to confirm against the source:
     use. OZEMPIC should be protected from excessive heat and sunlight. Always
     remove and safely discard the needle after each injection and store the
     OZEMPIC pen without an injection needle attached. Always use a new needle
-    for each injection." (Wrapped here for reading. In the record it is one
-    line, with single spaces.)
+    for each injection." (Wrapped here for reading. In the proposed record
+    it is one line, with single spaces.)
   - after_first_use_temperature_range: controlled room temperature 15°C to 30°C
     (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). An excerpt of
     the second paragraph, so still inside the joined statement.

@@ -11,7 +11,7 @@ GS-009,Brand name plus strength,Eliquis 5 mg,200,not_found,,Spec AC-4 (full-name
 GS-010,Space inside the brand name (internal whitespace is not ignored),Eli quis,200,not_found,,Spec AC-4 (internal whitespace significant),"Wasem Gawish, PharmD",2026-12-20
 GS-011,"Another ELIQUIS product on the same label, not in this app's data",ELIQUIS SPRINKLE,200,not_found,,Spec AC-5; DATA_DICTIONARY.md eliquis-tablet source note (only the film-coated tablet is in the data),"Wasem Gawish, PharmD",2026-12-20
 GS-012,"A real drug not in the data",warfarin,200,not_found,,Spec AC-5 (name not in docs/clinical/data/storage.json),"Wasem Gawish, PharmD",2026-12-20
-GS-013,"A trial drug not yet in the data (this row changes to found when the Ozempic products are added)",Ozempic,200,not_found,,Spec AC-5 (name not in docs/clinical/data/storage.json for this spec),"Wasem Gawish, PharmD",2026-12-20
+GS-013,"The second trial product, now in the data: Ozempic returns only the pen and never Eliquis (answer changed from not_found in the Ozempic data pull request)",Ozempic,200,found,ozempic-pen,DATA_DICTIONARY.md: ozempic-pen + brand_name (label title OZEMPIC- semaglutide injection solution); spec ozempic-pen-storage AC-1 and AC-5; Eliquis spec AC-5 as amended 2026-12-21,,
 GS-014,Accented letter (no accent folding),Éliquis,200,not_found,,Spec AC-6 (no Unicode or accent folding),"Wasem Gawish, PharmD",2026-12-20
 GS-015,HTML/script characters are searched as plain text and not found,<script>alert(1)</script>,200,not_found,,Spec AC-5 and AC-15,"Wasem Gawish, PharmD",2026-12-20
 GS-016,Empty name,,400,invalid_input,,Spec AC-7 (name_empty),"Wasem Gawish, PharmD",2026-12-20
