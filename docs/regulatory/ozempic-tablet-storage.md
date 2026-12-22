@@ -5,10 +5,14 @@ Covers two specs in the same spec pull request:
 
 Both are at risk level 1, confirmed by the Founder 2026-12-22
 (ozempic-tablet-storage Q6). The SaMD, PHI/BAA, and information-blocking
-answers below are still the **Architect's proposals**. They are not answers until the Founder records them here. Both
-specs are blocked until then.
+answers below are the Founder's, for both specs, accepting the Architect's
+proposals: "Yes: I accept the three regulatory answers (not a device
+function; PHI/BAA not applicable; information blocking not applicable) for
+both the Ozempic tablets spec and the coverage-notice spec ... Founder,
+2026-12-22." The block on both specs for these answers is resolved
+(2026-12-22).
 
-- SaMD: Proposed: not a device function. Awaiting the Founder's answer.
+- SaMD: Not a device function (Founder, 2026-12-22), for both specs, accepting the Architect's proposal.
   - The app shows general, non-patient-specific storage statements copied
     from public FDA labeling (the OZEMPIC and RYBELSUS tablets label,
     Section 16), with the source shown.
@@ -18,12 +22,11 @@ specs are blocked until then.
   - Checked against FDA's *Clinical Decision Support Software* final
     guidance (docket FDA-2017-D-6569; issued January 6, 2026, re-issued
     January 29, 2026). No newer version was found on 2026-12-22.
-- PHI / BAA: Proposed: not applicable. Awaiting the Founder's answer.
+- PHI / BAA: Not applicable (Founder, 2026-12-22), for both specs, accepting the Architect's proposal.
   - No patient data is collected, stored, or processed.
   - The search term is not logged or stored.
   - These specs add no new input. The notice is not logged.
-- Information blocking: Proposed: not applicable. Awaiting the Founder's
-  answer.
+- Information blocking: Not applicable (Founder, 2026-12-22), for both specs, accepting the Architect's proposal.
   - The app holds no electronic health information.
   - Stale values are shown with a warning, not withheld.
   - The coverage notice adds information; it withholds none.

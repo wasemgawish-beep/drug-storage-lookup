@@ -220,8 +220,9 @@ notice is shown whatever the freshness.
   line: the full Eliquis suite passes unmodified.
 
 ## Regulatory checklist
-Proposed answers, for the Founder (recorded in
-`docs/regulatory/ozempic-tablet-storage.md`, which covers both specs):
+The Founder's answers (Founder, 2026-12-22), accepting the Architect's
+proposals (recorded in `docs/regulatory/ozempic-tablet-storage.md`, which
+covers both specs):
 - **SaMD: not a device function.** The notice is general wording about
   the app's coverage. It adds no patient data and no recommendation.
   Checked against FDA's *Clinical Decision Support Software* final
@@ -256,6 +257,5 @@ ADR-0004 (Gate 1) the same day.
   products that are not covered (ADR-0004, alternative B).
 - **Q6:** risk level 1.
 
-Still open, outside the batch: the regulatory answers in
-`docs/regulatory/ozempic-tablet-storage.md` remain the Architect's
-proposals until the Founder records them.
+Outside the batch, answered (Founder, 2026-12-22): the regulatory answers
+in `docs/regulatory/ozempic-tablet-storage.md`, accepted as proposed.

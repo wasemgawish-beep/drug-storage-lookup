@@ -497,8 +497,8 @@ none of those changes apply.)
     that are not covered (Founder decision Q5, 2026-12-22).
 
 ## Regulatory checklist
-Proposed answers, for the Founder (recorded in
-`docs/regulatory/ozempic-tablet-storage.md`):
+The Founder's answers (Founder, 2026-12-22), accepting the Architect's
+proposals (recorded in `docs/regulatory/ozempic-tablet-storage.md`):
 - **SaMD: not a device function.**
   - The app shows general, non-patient-specific storage statements copied
     from public FDA labeling (Section 16), with the source shown, plus a
@@ -537,13 +537,11 @@ entry, its clinical values, or the golden set. Those stay Draft /
 UNVERIFIED until the Founder verifies them at Gate 2 in the data pull
 request.
 
-Still open, outside the question batch (not covered by the Founder's
-message, so not recorded as answered):
+Outside the question batch, answered (Founder, 2026-12-22):
 - the regulatory answers (SaMD, PHI/BAA, information blocking) in
-  `docs/regulatory/ozempic-tablet-storage.md`, still the Architect's
-  proposals;
-- the proposed update to the wrong-product threat row in
-  `docs/SECURITY.md`, still pending.
+  `docs/regulatory/ozempic-tablet-storage.md`: accepted as proposed;
+- the update to the wrong-product threat row in `docs/SECURITY.md`:
+  approved.
 
 **Decisions recorded (Founder, 2026-12-22):**
 1. **Q1: RYBELSUS stays out.** It is not a search name; the record's
