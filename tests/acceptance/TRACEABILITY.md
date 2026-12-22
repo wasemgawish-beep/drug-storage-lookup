@@ -64,25 +64,49 @@ Golden set: None (contract change only; adds no clinical values; tests read `doc
 
 ## Feature 3: Ozempic (semaglutide) injection pen storage
 
-Spec: `docs/specs/ozempic-pen-storage.md` (Gate 1 Approved by Founder 2026-12-21; Gate 2 clinical values and golden set verified by Founder 2026-12-22)
+Spec: `docs/specs/ozempic-pen-storage.md` (Gate 1 Approved by Founder 2026-12-21; Gate 2 clinical values and golden set verified by Founder 2026-12-22; re-approved as amended 2026-12-22)
 Test file: `tests/acceptance/test_ozempic_pen_storage.py`
 Golden set: `docs/clinical/golden_sets/ozempic-pen-storage.csv`
 
 | Criterion | Test(s) | Covers failure cases? | Status |
 |---|---|---|---|
-| AC-1 | `test_AC_1_exact_brand_name_returns_ozempic_pen` | Yes (verifies exact 15 display keys + `freshness`, JSON `null`s preserved, and approval keys excluded from top-level response) | Written |
+| AC-1 | `test_AC_1_exact_brand_name_returns_ozempic_pen` (amended 2026-12-22: uses expected results from live data and selects pen by `product_id`) | Yes (verifies exact 15 display keys + `freshness`, JSON `null`s preserved, and approval keys excluded from top-level of every result) | Updated |
 | AC-2 | `test_AC_2_generic_name_identical_to_ac1_except_query` | N/A (equivalence check; non-matches and cross-matches covered in AC-4/AC-5) | Written |
-| AC-3 | `test_AC_3_case_and_surrounding_whitespace_ignored` | N/A (partial/misspelled/excluded names covered in AC-4) | Written |
+| AC-3 | `test_AC_3_case_and_surrounding_whitespace_ignored` (amended 2026-12-22: uses expected results and selects pen by `product_id`) | N/A (partial/misspelled/excluded names covered in AC-4) | Updated |
 | AC-4 | `test_AC_4_excluded_partial_and_misspelled_names_not_found` | Yes | Written |
-| AC-5 | `test_AC_5_no_cross_matching_between_eliquis_and_ozempic` | Yes (verifies neither drug cross-matches the other) | Written |
-| AC-6 | `test_AC_6_page_shows_pen_before_and_after_first_use_and_omits_null_labels` | Yes (verifies null fields omit `Excursions:`, `Light:`, `Moisture:` labels and stale warning is absent on current date) | Written |
-| AC-7 | `test_AC_7_json_after_first_use_copied_unchanged_and_non_null` | Yes (verifies none of the 3 after-first-use fields is `null` and excerpts appear inside the statement) | Written |
-| AC-8 | `test_AC_8_current_date_freshness` | Yes (verifies `reasons` empty and `warning` is `null` on current date) | Written |
-| AC-9 | `test_AC_9_past_recheck_date_warns_without_withholding`, `test_AC_9_on_recheck_date_boundary_is_current` | Yes (past re-check date warns without withholding; boundary on `recheck_date` stays current) | Written |
-| AC-10 | `test_AC_10_before_effective_from_warns_without_withholding` | Yes (before `effective_from` warns without withholding) | Written |
-| AC-11 | `test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_term` | Yes (verifies search terms never logged and stale lookups appear in `not_reverified_product_ids`) | Written |
+| AC-5 | `test_AC_5_no_cross_matching_between_eliquis_and_ozempic` (amended 2026-12-22: compares Ozempic searches to expected results and excludes `eliquis-tablet`) | Yes (verifies neither drug cross-matches the other) | Updated |
+| AC-6 | `test_AC_6_page_shows_pen_before_and_after_first_use_and_omits_null_labels` (amended 2026-12-22: all checks scoped to `<section data-product-id="ozempic-pen">`) | Yes (verifies null fields omit `Excursions:`, `Light:`, `Moisture:` labels and stale warning is absent inside pen block on current date) | Updated |
+| AC-7 | `test_AC_7_json_after_first_use_copied_unchanged_and_non_null` (amended 2026-12-22: selects pen by `product_id`) | Yes (verifies none of the 3 after-first-use fields is `null` and excerpts appear inside the statement) | Updated |
+| AC-8 | `test_AC_8_current_date_freshness` (amended 2026-12-22: selects pen by `product_id`) | Yes (verifies `reasons` empty and `warning` is `null` on current date) | Updated |
+| AC-9 | `test_AC_9_past_recheck_date_warns_without_withholding`, `test_AC_9_on_recheck_date_boundary_is_current` (amended 2026-12-22: selects pen by `product_id` and scopes page checks to `<section data-product-id="ozempic-pen">`) | Yes (past re-check date warns without withholding; boundary on `recheck_date` stays current inside pen block) | Updated |
+| AC-10 | `test_AC_10_before_effective_from_warns_without_withholding` (amended 2026-12-22: selects pen by `product_id` and scopes page checks to `<section data-product-id="ozempic-pen">`) | Yes (before `effective_from` warns without withholding) | Updated |
+| AC-11 | `test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_term` (amended 2026-12-22: checks expected `product_ids` and response-derived `not_reverified_product_ids`) | Yes (verifies search terms never logged and stale pen lookup includes `ozempic-pen` in `not_reverified_product_ids`) | Updated |
 | AC-12 | `test_AC_12_unmodified_data_starts_and_unapproved_pen_refuses_start` | Yes (Draft, Expired, Replaced, and UNVERIFIED pen records fail closed with `entry_not_approved` and `client is None`) | Written |
 | AC-13 (Golden set OZ-001 to OZ-016) | `test_AC_13_golden_set_ozempic_pen_storage` (16 verified rows loaded dynamically from CSV) | Yes (includes not-found, stale/freshness boundary, and invalid-input rows) | Written |
-| VE-1 | `test_VE_1_wrong_product_never_shown` | Yes (verifies AC-4 names never show storage on API/page, AC-5 searches never cross-match, and invalid/malicious input is rejected safely without stack traces) | Written |
-| VE-2 | `test_VE_2_pen_values_come_from_data_file_not_code` | Yes (confirms replaced excerpt appears and original duration is absent from the page segment) | Written |
-| VE-3 | `test_VE_3_eliquis_unchanged_with_pen_record_present` (plus full `test_eliquis_storage_lookup.py` suite) | Yes (verifies Eliquis page omits all 3 after-first-use labels and GS-013 matches `ozempic-pen`) | Written |
+| VE-1 | `test_VE_1_wrong_product_never_shown` (amended 2026-12-22: compares Ozempic searches to expected results and excludes `eliquis-tablet`) | Yes (verifies AC-4 names never show storage on API/page, AC-5 searches never cross-match, and invalid/malicious input is rejected safely without stack traces) | Updated |
+| VE-2 | `test_VE_2_pen_values_come_from_data_file_not_code` (amended 2026-12-22: checks pen result by `product_id` and pen block by `data-product-id`) | Yes (confirms replaced excerpt appears and original duration is absent from the pen's block) | Updated |
+| VE-3 | `test_VE_3_eliquis_unchanged_with_pen_record_present` (amended 2026-12-22: reads GS-013 `expected_product_ids` dynamically and selects pen by `product_id`; plus full `test_eliquis_storage_lookup.py` suite) | Yes (verifies Eliquis page omits all 3 after-first-use labels and GS-013 matches live expected results with `ozempic-pen` current) | Updated |
+
+---
+
+## Feature 4: Coverage notice and identifiable result blocks (contract change)
+
+Spec: `docs/specs/coverage-notice.md` (Approved by Founder 2026-12-22)
+Test file: `tests/acceptance/test_coverage_notice.py`
+Golden set: None (contract change only; adds no clinical values; tests read `docs/clinical/data/storage.json` dynamically)
+
+| Criterion | Test(s) | Covers failure cases? | Status |
+|---|---|---|---|
+| AC-1 | `test_AC_1_brand_and_generic_eliquis_return_coverage_notice` | N/A (not-found and invalid-input `null` cases covered in AC-3) | Written |
+| AC-2 | `test_AC_2_every_live_brand_and_generic_name_returns_coverage_notice` | N/A (covers every live brand and generic name dynamically; failure cases in AC-3) | Written |
+| AC-3 | `test_AC_3_not_found_and_invalid_input_return_null_coverage_notice` | Yes (not_found, missing `name`, empty `name`, whitespace-only `name`, and 101-char `name` all return `coverage_notice: null` with no stack trace) | Written |
+| AC-4 | `test_AC_4_coverage_notice_does_not_depend_on_data` | N/A (verifies Eliquis-only data yields identical notice on API and page) | Written |
+| AC-5 | `test_AC_5_found_page_shows_notice_once_before_and_outside_result_blocks` | Yes (verifies exact tag `<p>`, exact count of 1, outside every `<section data-product-id>`, and before the first result block) | Written |
+| AC-6 | `test_AC_6_not_found_invalid_and_landing_pages_omit_notice_and_blocks` | Yes (not-found, invalid empty/too-long, and no-name landing pages omit `#coverage-notice`, notice text, and all result blocks) | Written |
+| AC-7 | `test_AC_7_result_blocks_identified_and_ordered_matching_json` | Yes (reverses input records in two-record file to verify ascending `data-product-id` order matching JSON `results`) | Written |
+| AC-8 | `test_AC_8_freshness_warning_stays_inside_its_own_product_block` | Yes (past-recheck warning appears only inside `test-copy-a`'s section and not inside `eliquis-tablet`'s section; notice still shown when stale) | Written |
+| AC-9 | `test_AC_9_product_result_and_log_record_unchanged_and_notice_not_logged` | Yes (verifies exact 15 display keys + `freshness`, exact 7 log keys across found/not-found/invalid API and page requests, and notice text never logged) | Written |
+| AC-10 | `test_AC_10_notice_and_page_values_are_escaped_without_raw_markup` | Yes (verifies no `<`, `>`, or nested tags in `#coverage-notice`, autoescaping active on found page data values, and malicious search input escaped with no notice or blocks) | Written |
+| VE-1 | `test_VE_1_every_found_brand_and_generic_answer_carries_notice` | Yes (verifies every live brand and generic name on JSON and page for both current and stale dates, plus safe rejection of malicious inputs) | Written |
+| VE-2 | `test_VE_2_adding_a_second_ozempic_product_keeps_pen_result_and_block_isolated` | Yes (adds a second Ozempic product with non-null `Excursions:` and no after-first-use fields to prove `ozempic-pen`'s block stays isolated) | Written |
+| VE-3 | `test_VE_3_eliquis_unchanged_apart_from_coverage_notice_and_block_attribute` (plus unmodified `test_eliquis_storage_lookup.py` suite) | Yes (verifies notice text contains no page labels or colons, Eliquis JSON/page unchanged, and null/after-first-use labels remain absent) | Written |

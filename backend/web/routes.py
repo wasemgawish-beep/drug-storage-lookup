@@ -36,6 +36,15 @@ ERROR_MESSAGES = {
     "name_too_long": "Name is too long (maximum 100 characters).",
 }
 
+# Fixed app wording, not a clinical value: it names no product, so it is the same
+# whatever the data holds (docs/specs/coverage-notice.md R5, ADR-0004). Shown on
+# every found answer, never logged.
+COVERAGE_NOTICE = (
+    "Only the products shown here are in this app. Other products with the same "
+    "brand name or generic name may exist, are not covered here, and may need "
+    "different storage. Check the dosage form and the label of the product you have."
+)
+
 # Autoescaping is forced on for every template, whatever its file name (ADR-0001).
 # No template marks a value safe.
 _templates = Environment(
@@ -66,6 +75,10 @@ class Answer:
     @property
     def http_status(self) -> int:
         return 400 if self.status == INVALID_INPUT else 200
+
+    @property
+    def coverage_notice(self) -> str | None:
+        return COVERAGE_NOTICE if self.status == FOUND else None
 
 
 def _answer(data: AppData, raw_name: str | None) -> Answer:
@@ -124,6 +137,7 @@ def build_router() -> APIRouter:
                 {**product.display, "freshness": freshness.as_json()}
                 for product, freshness in answer.results
             ],
+            "coverage_notice": answer.coverage_notice,
             "message": answer.message,
             "error": answer.error,
             "code_version": data.code_version,
