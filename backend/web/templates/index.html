@@ -26,8 +26,9 @@
     {% elif answer.status == "not_found" %}
       <p>No storage information found for "{{ answer.query }}".</p>
     {% else %}
+      <p id="coverage-notice">{{ answer.coverage_notice }}</p>
       {% for product, freshness in answer.results %}
-      <section class="result">
+      <section class="result" data-product-id="{{ product.display.product_id }}">
         <h2>{{ product.display.brand_name }} ({{ product.display.generic_name }}), {{ product.display.dosage_form }}</h2>
         {% if freshness.warning is not none %}
         <p class="warning" role="alert">{{ freshness.warning }}</p>
