@@ -135,7 +135,9 @@ def test_effective_until_equal_to_effective_from_is_allowed(tmp_path: Path) -> N
     data = _real_data()
     record = data["records"][0]
     record["effective_until"] = record["effective_from"]
-    (product,) = load_products(_write(tmp_path, data))
+    # Find the changed record by product_id: the file may hold other records.
+    products = {p.product_id: p for p in load_products(_write(tmp_path, data))}
+    product = products[record["product_id"]]
     assert product.effective_until == product.effective_from
 
 
