@@ -13,6 +13,7 @@ import datetime
 import json
 import logging
 import re
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -130,6 +131,34 @@ def _load_eliquis_record() -> dict[str, Any]:
     return _load_record("eliquis-tablet")
 
 
+def _expected_product_ids_for_name(
+    name: str, data: dict[str, Any] | None = None
+) -> list[str]:
+    """Compute the expected matching product_ids for `name` from storage.json,
+    ordered ascending by product_id (amended ozempic-pen-storage spec).
+    """
+    records = (data if data is not None else _load_approved_data())["records"]
+    target = name.strip().casefold()
+    matched = [
+        r["product_id"]
+        for r in records
+        if r["brand_name"].casefold() == target
+        or r["generic_name"].casefold() == target
+    ]
+    return sorted(matched)
+
+
+def _find_result_by_product_id(
+    results: list[dict[str, Any]], product_id: str
+) -> dict[str, Any]:
+    matches = [item for item in results if item.get("product_id") == product_id]
+    assert len(matches) == 1, (
+        f"Expected exactly one result with product_id {product_id!r}, "
+        f"found {len(matches)} in {[r.get('product_id') for r in results]!r}."
+    )
+    return matches[0]
+
+
 def _assert_date_preconditions(
     record: dict[str, Any],
 ) -> tuple[datetime.date, datetime.date]:
@@ -214,6 +243,17 @@ def _assert_not_found_api_response(resp: Any, expected_query: str) -> None:
     _assert_version_labels_present(body)
 
 
+@dataclass
+class _ResultBlock:
+    product_id: str | None
+    text_parts: list[str] = field(default_factory=list)
+    links: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def visible_text(self) -> str:
+        return " ".join("".join(self.text_parts).split())
+
+
 class _PageParser(HTMLParser):
     """Minimal standard-library HTML parser for black-box page assertions."""
 
@@ -224,19 +264,36 @@ class _PageParser(HTMLParser):
         self.links: list[dict[str, Any]] = []
         self._current_link: dict[str, Any] | None = None
         self.tags: list[tuple[str, dict[str, str | None]]] = []
+        self.result_blocks: list[_ResultBlock] = []
+        self._section_stack: list[_ResultBlock | None] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag_lower = tag.lower()
         attr_map = {k.lower(): v for k, v in attrs}
         self.tags.append((tag_lower, attr_map))
 
+        if tag_lower == "section":
+            if "data-product-id" in attr_map:
+                block = _ResultBlock(product_id=attr_map.get("data-product-id"))
+                self.result_blocks.append(block)
+                self._section_stack.append(block)
+            else:
+                self._section_stack.append(None)
+
         if tag_lower in ("script", "style"):
             self._ignored_depth += 1
             return
 
         if tag_lower == "a":
-            self._current_link = {"href": attr_map.get("href"), "text_parts": []}
-            self.links.append(self._current_link)
+            link_obj: dict[str, Any] = {
+                "href": attr_map.get("href"),
+                "text_parts": [],
+            }
+            self._current_link = link_obj
+            self.links.append(link_obj)
+            for block in self._section_stack:
+                if block is not None:
+                    block.links.append(link_obj)
 
     def handle_endtag(self, tag: str) -> None:
         tag_lower = tag.lower()
@@ -244,6 +301,8 @@ class _PageParser(HTMLParser):
             self._ignored_depth -= 1
         elif tag_lower == "a":
             self._current_link = None
+        if tag_lower == "section" and self._section_stack:
+            self._section_stack.pop()
 
     def handle_data(self, data: str) -> None:
         if self._ignored_depth > 0:
@@ -251,6 +310,9 @@ class _PageParser(HTMLParser):
         self.text_parts.append(data)
         if self._current_link is not None:
             self._current_link["text_parts"].append(data)
+        for block in self._section_stack:
+            if block is not None:
+                block.text_parts.append(data)
 
     @property
     def visible_text(self) -> str:
@@ -262,6 +324,15 @@ def _parse_html(html_body: str) -> _PageParser:
     parser.feed(html_body)
     parser.close()
     return parser
+
+
+def _find_product_block(parsed: _PageParser, product_id: str) -> _ResultBlock:
+    matches = [b for b in parsed.result_blocks if b.product_id == product_id]
+    assert len(matches) == 1, (
+        f"Expected exactly one <section data-product-id={product_id!r}> on page, "
+        f"found {len(matches)} (blocks: {[b.product_id for b in parsed.result_blocks]!r})."
+    )
+    return matches[0]
 
 
 def _extract_value_segment(text: str, label: str) -> str:
@@ -340,16 +411,20 @@ def _resolve_golden_clock(
 def test_AC_1_exact_brand_name_returns_ozempic_pen(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-1: When `name=OZEMPIC`:
+    """AC-1 (amended 2026-12-22): When `name=OZEMPIC`:
     - HTTP 200, `status` `"found"`;
-    - exactly one result, `product_id` `"ozempic-pen"`;
-    - each of the 15 display keys equals the pen record's value exactly
-      (JSON `null` stays `null`);
-    - no approval key appears at the top level of the result.
+    - the `product_id`s of `results`, in order, equal the expected results
+      for `OZEMPIC`, which include `ozempic-pen`;
+    - each of the pen's result's 15 display keys equals the pen record's
+      value exactly (JSON `null` stays `null`);
+    - no approval key appears at the top level of any result.
     """
     pen_record = _load_pen_record()
     effective_from, _ = _assert_date_preconditions(pen_record)
     fixed_clock.set(effective_from)
+
+    expected_ids = _expected_product_ids_for_name("OZEMPIC")
+    assert "ozempic-pen" in expected_ids
 
     resp = client.get("/api/storage", params={"name": "OZEMPIC"})
     assert resp.status_code == 200
@@ -362,9 +437,14 @@ def test_AC_1_exact_brand_name_returns_ozempic_pen(
     assert body["error"] is None
     _assert_version_labels_present(body)
 
-    assert len(body["results"]) == 1
-    product = body["results"][0]
-    assert product["product_id"] == "ozempic-pen"
+    assert [r["product_id"] for r in body["results"]] == expected_ids
+    for item in body["results"]:
+        for key in APPROVAL_KEYS:
+            assert key not in item, (
+                f"Approval key {key!r} must not appear at top level of ProductResult."
+            )
+
+    product = _find_result_by_product_id(body["results"], "ozempic-pen")
     _assert_product_matches_record(product, pen_record)
 
 
@@ -409,8 +489,9 @@ def test_AC_2_generic_name_identical_to_ac1_except_query(
 def test_AC_3_case_and_surrounding_whitespace_ignored(
     client: Any, fixed_clock: Any, raw_name: str
 ) -> None:
-    """AC-3: Case and surrounding whitespace are ignored. Each of these gives
-    the AC-1 result:
+    """AC-3 (amended 2026-12-22): Case and surrounding whitespace are ignored.
+    Each of these gives the AC-1 response except for `query`, and the pen's
+    result equals the pen record's 15 display keys:
     - `Ozempic`, `ozempic`, `SEMAGLUTIDE`;
     - `"  Ozempic  "`, `"\tsemaglutide\n"`.
     """
@@ -419,6 +500,8 @@ def test_AC_3_case_and_surrounding_whitespace_ignored(
     fixed_clock.set(effective_from)
 
     baseline_body = client.get("/api/storage", params={"name": "OZEMPIC"}).json()
+    expected_ids = _expected_product_ids_for_name(raw_name)
+    assert "ozempic-pen" in expected_ids
 
     resp = client.get("/api/storage", params={"name": raw_name})
     assert resp.status_code == 200
@@ -431,9 +514,9 @@ def test_AC_3_case_and_surrounding_whitespace_ignored(
     baseline_without_query = {k: v for k, v in baseline_body.items() if k != "query"}
     body_without_query = {k: v for k, v in body.items() if k != "query"}
     assert body_without_query == baseline_without_query
-    assert len(body["results"]) == 1
-    assert body["results"][0]["product_id"] == "ozempic-pen"
-    _assert_product_matches_record(body["results"][0], pen_record)
+    assert [r["product_id"] for r in body["results"]] == expected_ids
+    pen_result = _find_result_by_product_id(body["results"], "ozempic-pen")
+    _assert_product_matches_record(pen_result, pen_record)
 
 
 @pytest.mark.parametrize("raw_name", AC_4_NOT_FOUND_INPUTS)
@@ -459,10 +542,11 @@ def test_AC_4_excluded_partial_and_misspelled_names_not_found(
 def test_AC_5_no_cross_matching_between_eliquis_and_ozempic(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-5: No cross-matching:
+    """AC-5 (amended 2026-12-22): No cross-matching:
     - `ELIQUIS` and `apixaban` each return exactly one result,
       `eliquis-tablet`;
-    - `OZEMPIC` and `semaglutide` never include `eliquis-tablet`.
+    - `OZEMPIC` and `semaglutide` each return their expected results, which
+      include `ozempic-pen` and never `eliquis-tablet`.
     """
     pen_record = _load_pen_record()
     eliquis_record = _load_eliquis_record()
@@ -479,6 +563,10 @@ def test_AC_5_no_cross_matching_between_eliquis_and_ozempic(
         _assert_product_matches_record(body["results"][0], eliquis_record)
 
     for query in ("OZEMPIC", "semaglutide"):
+        expected_ids = _expected_product_ids_for_name(query)
+        assert "ozempic-pen" in expected_ids
+        assert "eliquis-tablet" not in expected_ids
+
         resp = client.get("/api/storage", params={"name": query})
         assert resp.status_code == 200
         body = resp.json()
@@ -486,8 +574,9 @@ def test_AC_5_no_cross_matching_between_eliquis_and_ozempic(
         _assert_version_labels_present(body)
         product_ids = [r["product_id"] for r in body["results"]]
         assert "eliquis-tablet" not in product_ids
-        assert product_ids == ["ozempic-pen"]
-        _assert_product_matches_record(body["results"][0], pen_record)
+        assert product_ids == expected_ids
+        pen_result = _find_result_by_product_id(body["results"], "ozempic-pen")
+        _assert_product_matches_record(pen_result, pen_record)
 
 
 # ---------------------------------------------------------------------------
@@ -498,7 +587,9 @@ def test_AC_5_no_cross_matching_between_eliquis_and_ozempic(
 def test_AC_6_page_shows_pen_before_and_after_first_use_and_omits_null_labels(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-6: Page. For `GET /?name=Ozempic`, the pen's result block shows:
+    """AC-6 (amended 2026-12-22: every check below is made inside the pen's
+    block only, so another product's block on the same page cannot affect it):
+    Page. For `GET /?name=Ozempic`, the pen's result block shows:
     - its `brand_name`, `generic_name`, and `dosage_form`;
     - `Storage statement:` followed by its `storage_statement`;
     - `Temperature:` followed by its `storage_temperature_range`;
@@ -521,50 +612,51 @@ def test_AC_6_page_shows_pen_before_and_after_first_use_and_omits_null_labels(
     assert resp.headers["content-type"].startswith("text/html")
 
     parsed = _parse_html(resp.text)
-    visible = parsed.visible_text
+    pen_block = _find_product_block(parsed, "ozempic-pen")
+    block_text = pen_block.visible_text
 
-    # Product identification
-    assert pen_record["brand_name"] in visible
-    assert pen_record["generic_name"] in visible
-    assert pen_record["dosage_form"] in visible
+    # Product identification inside the pen's block
+    assert pen_record["brand_name"] in block_text
+    assert pen_record["generic_name"] in block_text
+    assert pen_record["dosage_form"] in block_text
 
-    # Before first use
+    # Before first use inside the pen's block
     assert pen_record["storage_statement"] in _extract_value_segment(
-        visible, "Storage statement:"
+        block_text, "Storage statement:"
     )
     assert pen_record["storage_temperature_range"] in _extract_value_segment(
-        visible, "Temperature:"
+        block_text, "Temperature:"
     )
     assert pen_record["do_not_freeze"] is not None, (
         "Expected pen record do_not_freeze to be non-null."
     )
     assert pen_record["do_not_freeze"] in _extract_value_segment(
-        visible, "Freezing:"
+        block_text, "Freezing:"
     )
 
-    # After first use
+    # After first use inside the pen's block
     assert pen_record["after_first_use_statement"] is not None
     assert pen_record["after_first_use_temperature_range"] is not None
     assert pen_record["after_first_use_duration"] is not None
 
     assert pen_record["after_first_use_statement"] in _extract_value_segment(
-        visible, LABEL_AFU_STATEMENT
+        block_text, LABEL_AFU_STATEMENT
     )
     assert (
         pen_record["after_first_use_temperature_range"]
-        in _extract_value_segment(visible, LABEL_AFU_TEMPERATURE)
+        in _extract_value_segment(block_text, LABEL_AFU_TEMPERATURE)
     )
     assert pen_record["after_first_use_duration"] in _extract_value_segment(
-        visible, LABEL_AFU_DURATION
+        block_text, LABEL_AFU_DURATION
     )
 
     # After-first-use labels appear after Storage statement / Temperature and
-    # before Source (per companion spec contract).
-    pos_stmt = visible.index("Storage statement:")
-    pos_temp = visible.index("Temperature:")
-    pos_src = visible.index("Source:")
+    # before Source inside the pen's block (per companion spec contract).
+    pos_stmt = block_text.index("Storage statement:")
+    pos_temp = block_text.index("Temperature:")
+    pos_src = block_text.index("Source:")
     for afu_label in NEW_PAGE_LABELS:
-        pos_afu = visible.index(afu_label)
+        pos_afu = block_text.index(afu_label)
         assert pos_stmt < pos_afu < pos_src, (
             f"Expected {afu_label!r} between 'Storage statement:' and 'Source:'."
         )
@@ -572,36 +664,39 @@ def test_AC_6_page_shows_pen_before_and_after_first_use_and_omits_null_labels(
             f"Expected {afu_label!r} between 'Temperature:' and 'Source:'."
         )
 
-    # Source link and label version
-    hrefs = [link["href"] for link in parsed.links]
-    assert pen_record["label_url"] in hrefs
-    assert pen_record["label_version"] in _extract_value_segment(visible, "Source:")
+    # Source link and label version inside the pen's block
+    block_hrefs = [link["href"] for link in pen_block.links]
+    assert pen_record["label_url"] in block_hrefs
+    assert pen_record["label_version"] in _extract_value_segment(
+        block_text, "Source:"
+    )
 
-    # Null fields omit their labels
+    # Null fields omit their labels inside the pen's block
     for key, label in (
         ("storage_excursion", "Excursions:"),
         ("protect_from_light", "Light:"),
         ("protect_from_moisture", "Moisture:"),
     ):
         if pen_record[key] is None:
-            assert label not in visible, (
-                f"Label {label!r} must not appear when {key!r} is null."
+            assert label not in block_text, (
+                f"Label {label!r} must not appear in pen block when {key!r} is null."
             )
         else:
-            assert pen_record[key] in _extract_value_segment(visible, label)
+            assert pen_record[key] in _extract_value_segment(block_text, label)
 
-    # Version labels shown and no stale warning on current date
-    assert "Code version:" in visible
-    assert "Clinical-data version:" in visible
-    assert "Not re-verified since" not in visible
+    # Version labels shown on page and no stale warning inside pen block on current date
+    assert "Code version:" in parsed.visible_text
+    assert "Clinical-data version:" in parsed.visible_text
+    assert "Not re-verified since" not in block_text
 
 
 def test_AC_7_json_after_first_use_copied_unchanged_and_non_null(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-7: The JSON is copied unchanged. `results[0].after_first_use_statement`,
-    `after_first_use_temperature_range`, and `after_first_use_duration` equal
-    the pen record's values, and none of the three is `null`.
+    """AC-7 (amended 2026-12-22): The JSON is copied unchanged. The pen's
+    result's `after_first_use_statement`, `after_first_use_temperature_range`,
+    and `after_first_use_duration` equal the pen record's values, and none of
+    the three is `null`.
     """
     pen_record = _load_pen_record()
     effective_from, _ = _assert_date_preconditions(pen_record)
@@ -612,10 +707,8 @@ def test_AC_7_json_after_first_use_copied_unchanged_and_non_null(
     body = resp.json()
     _assert_version_labels_present(body)
     assert body["status"] == "found"
-    assert len(body["results"]) == 1
 
-    product = body["results"][0]
-    assert product["product_id"] == "ozempic-pen"
+    product = _find_result_by_product_id(body["results"], "ozempic-pen")
     for key in OPTIONAL_AFTER_FIRST_USE_KEYS:
         assert pen_record[key] is not None, (
             f"Expected pen record {key!r} in storage.json to be non-null."
@@ -643,7 +736,8 @@ def test_AC_7_json_after_first_use_copied_unchanged_and_non_null(
 
 
 def test_AC_8_current_date_freshness(client: Any, fixed_clock: Any) -> None:
-    """AC-8: At the pen current date, `freshness` is:
+    """AC-8 (amended 2026-12-22): At the pen current date, the pen's result's
+    `freshness` is:
     - `status` `"current"`, `reasons` `[]`, `warning` `null`;
     - `last_verified`: the date in the pen record's `entry_verification`;
     - `recheck_due`, `effective_from`, `effective_until`: the pen record's
@@ -657,9 +751,9 @@ def test_AC_8_current_date_freshness(client: Any, fixed_clock: Any) -> None:
     assert resp.status_code == 200
     body = resp.json()
     _assert_version_labels_present(body)
-    assert len(body["results"]) == 1
 
-    assert body["results"][0]["freshness"] == {
+    product = _find_result_by_product_id(body["results"], "ozempic-pen")
+    assert product["freshness"] == {
         "status": "current",
         "reasons": [],
         "warning": None,
@@ -673,14 +767,15 @@ def test_AC_8_current_date_freshness(client: Any, fixed_clock: Any) -> None:
 def test_AC_9_past_recheck_date_warns_without_withholding(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-9: With `fixed_clock` set to the pen record's `recheck_date` plus 1
-    day:
+    """AC-9 (amended 2026-12-22): With `fixed_clock` set to the pen record's
+    `recheck_date` plus 1 day:
     - `status` is `"not_reverified"`, `reasons` `["past_recheck_date"]`;
     - `warning` is `"Not re-verified since <last_verified>."`;
     - all 15 display keys are still returned;
     - the page shows the warning inside the pen's block.
 
-    With the clock set **on** `recheck_date`, `status` is `"current"`.
+    With the clock set **on** `recheck_date`, `status` is `"current"`, and
+    the pen's block shows no `Not re-verified since` text.
     """
     pen_record = _load_pen_record()
     _, recheck_date = _assert_date_preconditions(pen_record)
@@ -694,9 +789,8 @@ def test_AC_9_past_recheck_date_warns_without_withholding(
     body = api_resp.json()
     _assert_version_labels_present(body)
     assert body["status"] == "found"
-    assert len(body["results"]) == 1
 
-    product = body["results"][0]
+    product = _find_result_by_product_id(body["results"], "ozempic-pen")
     _assert_product_matches_record(product, pen_record)
     assert product["freshness"] == {
         "status": "not_reverified",
@@ -711,26 +805,29 @@ def test_AC_9_past_recheck_date_warns_without_withholding(
     page_resp = client.get("/", params={"name": "Ozempic"})
     assert page_resp.status_code == 200
     assert page_resp.headers["content-type"].startswith("text/html")
-    visible = _parse_html(page_resp.text).visible_text
+    parsed = _parse_html(page_resp.text)
+    pen_block = _find_product_block(parsed, "ozempic-pen")
+    block_text = pen_block.visible_text
 
-    assert expected_warning in visible
-    assert pen_record["brand_name"] in visible
+    assert expected_warning in block_text
+    assert pen_record["brand_name"] in block_text
     assert pen_record["storage_statement"] in _extract_value_segment(
-        visible, "Storage statement:"
+        block_text, "Storage statement:"
     )
     assert pen_record["after_first_use_statement"] in _extract_value_segment(
-        visible, LABEL_AFU_STATEMENT
+        block_text, LABEL_AFU_STATEMENT
     )
     assert pen_record["after_first_use_duration"] in _extract_value_segment(
-        visible, LABEL_AFU_DURATION
+        block_text, LABEL_AFU_DURATION
     )
 
 
 def test_AC_9_on_recheck_date_boundary_is_current(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-9 (boundary): With the clock set **on** `recheck_date`, `status` is
-    `"current"`.
+    """AC-9 (boundary, amended 2026-12-22): With the clock set **on**
+    `recheck_date`, `status` is `"current"`, and the pen's block shows no
+    `Not re-verified since` text.
     """
     pen_record = _load_pen_record()
     _, recheck_date = _assert_date_preconditions(pen_record)
@@ -741,9 +838,8 @@ def test_AC_9_on_recheck_date_boundary_is_current(
     assert api_resp.status_code == 200
     body = api_resp.json()
     _assert_version_labels_present(body)
-    assert len(body["results"]) == 1
 
-    product = body["results"][0]
+    product = _find_result_by_product_id(body["results"], "ozempic-pen")
     _assert_product_matches_record(product, pen_record)
     assert product["freshness"]["status"] == "current"
     assert product["freshness"]["reasons"] == []
@@ -751,14 +847,15 @@ def test_AC_9_on_recheck_date_boundary_is_current(
 
     page_resp = client.get("/", params={"name": "Ozempic"})
     assert page_resp.status_code == 200
-    assert "Not re-verified since" not in _parse_html(page_resp.text).visible_text
+    pen_block = _find_product_block(_parse_html(page_resp.text), "ozempic-pen")
+    assert "Not re-verified since" not in pen_block.visible_text
 
 
 def test_AC_10_before_effective_from_warns_without_withholding(
     client: Any, fixed_clock: Any
 ) -> None:
-    """AC-10: With `fixed_clock` set to the pen record's `effective_from`
-    minus 1 day: `status` `"not_reverified"`, `reasons`
+    """AC-10 (amended 2026-12-22): With `fixed_clock` set to the pen record's
+    `effective_from` minus 1 day: `status` `"not_reverified"`, `reasons`
     `["before_effective_from"]`, and all 15 display keys still returned.
     """
     pen_record = _load_pen_record()
@@ -773,9 +870,8 @@ def test_AC_10_before_effective_from_warns_without_withholding(
     body = api_resp.json()
     _assert_version_labels_present(body)
     assert body["status"] == "found"
-    assert len(body["results"]) == 1
 
-    product = body["results"][0]
+    product = _find_result_by_product_id(body["results"], "ozempic-pen")
     _assert_product_matches_record(product, pen_record)
     assert product["freshness"]["status"] == "not_reverified"
     assert product["freshness"]["reasons"] == ["before_effective_from"]
@@ -783,10 +879,11 @@ def test_AC_10_before_effective_from_warns_without_withholding(
 
     page_resp = client.get("/", params={"name": "Ozempic"})
     assert page_resp.status_code == 200
-    visible = _parse_html(page_resp.text).visible_text
-    assert expected_warning in visible
+    pen_block = _find_product_block(_parse_html(page_resp.text), "ozempic-pen")
+    block_text = pen_block.visible_text
+    assert expected_warning in block_text
     assert pen_record["after_first_use_statement"] in _extract_value_segment(
-        visible, LABEL_AFU_STATEMENT
+        block_text, LABEL_AFU_STATEMENT
     )
 
 
@@ -798,13 +895,20 @@ def test_AC_10_before_effective_from_warns_without_withholding(
 def test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_term(
     client: Any, fixed_clock: Any, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """AC-11: `name=OZEMPIC` writes one `storage_lookup` log record, with
-    `outcome` `"found"`, `product_ids` `["ozempic-pen"]`, and both version
-    labels. The search term is not logged.
+    """AC-11 (amended 2026-12-22): `name=OZEMPIC` writes one `storage_lookup`
+    log record, with `outcome` `"found"`, `product_ids` equal to the expected
+    results for `OZEMPIC`, `not_reverified_product_ids` equal to the
+    `product_id`s of the results whose `freshness.status` is `not_reverified`
+    in the same response, and both version labels. At the pen current date
+    `ozempic-pen` is not in `not_reverified_product_ids`; at the pen's
+    `recheck_date` + 1 day it is. The search term is not logged.
     """
     pen_record = _load_pen_record()
     effective_from, recheck_date = _assert_date_preconditions(pen_record)
     fixed_clock.set(effective_from)
+
+    expected_ids = _expected_product_ids_for_name("OZEMPIC")
+    assert "ozempic-pen" in expected_ids
 
     with caplog.at_level(logging.INFO, logger="storage_lookup"):
         caplog.clear()
@@ -813,6 +917,12 @@ def test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_ter
     assert resp.status_code == 200
     body = resp.json()
     _assert_version_labels_present(body)
+    expected_not_reverified = [
+        r["product_id"]
+        for r in body["results"]
+        if r["freshness"]["status"] == "not_reverified"
+    ]
+    assert "ozempic-pen" not in expected_not_reverified
 
     lookup_records = [r for r in caplog.records if r.name == "storage_lookup"]
     assert len(lookup_records) == 1, (
@@ -835,8 +945,9 @@ def test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_ter
     assert payload["event"] == "storage_lookup"
     assert payload["route"] == "api"
     assert payload["outcome"] == "found"
-    assert payload["product_ids"] == ["ozempic-pen"]
-    assert payload["not_reverified_product_ids"] == []
+    assert payload["product_ids"] == expected_ids
+    assert payload["not_reverified_product_ids"] == expected_not_reverified
+    assert "ozempic-pen" not in payload["not_reverified_product_ids"]
     assert payload["code_version"] == body["code_version"]
     assert payload["clinical_data_version"] == body["clinical_data_version"]
 
@@ -858,12 +969,22 @@ def test_AC_11_lookup_writes_one_log_record_with_versions_and_without_search_ter
     fixed_clock.set(recheck_date + datetime.timedelta(days=1))
     with caplog.at_level(logging.INFO, logger="storage_lookup"):
         caplog.clear()
-        client.get("/api/storage", params={"name": "OZEMPIC"})
+        stale_resp = client.get("/api/storage", params={"name": "OZEMPIC"})
+    assert stale_resp.status_code == 200
+    stale_body = stale_resp.json()
+    expected_stale_not_reverified = [
+        r["product_id"]
+        for r in stale_body["results"]
+        if r["freshness"]["status"] == "not_reverified"
+    ]
+    assert "ozempic-pen" in expected_stale_not_reverified
+
     stale_records = [r for r in caplog.records if r.name == "storage_lookup"]
     assert len(stale_records) == 1
     stale_payload = json.loads(stale_records[0].getMessage())
-    assert stale_payload["product_ids"] == ["ozempic-pen"]
-    assert stale_payload["not_reverified_product_ids"] == ["ozempic-pen"]
+    assert stale_payload["product_ids"] == expected_ids
+    assert stale_payload["not_reverified_product_ids"] == expected_stale_not_reverified
+    assert "ozempic-pen" in stale_payload["not_reverified_product_ids"]
 
 
 def test_AC_12_unmodified_data_starts_and_unapproved_pen_refuses_start(
@@ -1033,8 +1154,10 @@ def test_AC_13_golden_set_ozempic_pen_storage(
 def test_VE_1_wrong_product_never_shown(
     client: Any, fixed_clock: Any
 ) -> None:
-    """VE-1: Wrong product never shown. Every AC-4 name returns `not_found`,
-    and every AC-5 search returns only its own product.
+    """VE-1 (amended 2026-12-22): Wrong product never shown. Every AC-4 name
+    returns `not_found`, and every AC-5 search returns exactly its expected
+    results (Eliquis names only `eliquis-tablet`; Ozempic names never
+    `eliquis-tablet`).
     """
     pen_record = _load_pen_record()
     eliquis_record = _load_eliquis_record()
@@ -1053,21 +1176,30 @@ def test_VE_1_wrong_product_never_shown(
         assert pen_record["storage_statement"] not in visible
         assert eliquis_record["storage_statement"] not in visible
 
-    # Every AC-5 search returns only its own product (no cross-matching)
-    for query, expected_id, forbidden_id in (
-        ("ELIQUIS", "eliquis-tablet", "ozempic-pen"),
-        ("apixaban", "eliquis-tablet", "ozempic-pen"),
-        ("OZEMPIC", "ozempic-pen", "eliquis-tablet"),
-        ("semaglutide", "ozempic-pen", "eliquis-tablet"),
-    ):
+    # Every AC-5 search returns exactly its expected results (no cross-matching)
+    for query in ("ELIQUIS", "apixaban"):
         resp = client.get("/api/storage", params={"name": query})
         assert resp.status_code == 200
         body = resp.json()
         assert body["status"] == "found"
         _assert_version_labels_present(body)
         actual_ids = [r["product_id"] for r in body["results"]]
-        assert actual_ids == [expected_id]
-        assert forbidden_id not in actual_ids
+        assert actual_ids == ["eliquis-tablet"]
+        assert "ozempic-pen" not in actual_ids
+
+    for query in ("OZEMPIC", "semaglutide"):
+        expected_ids = _expected_product_ids_for_name(query)
+        assert "ozempic-pen" in expected_ids
+        assert "eliquis-tablet" not in expected_ids
+
+        resp = client.get("/api/storage", params={"name": query})
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "found"
+        _assert_version_labels_present(body)
+        actual_ids = [r["product_id"] for r in body["results"]]
+        assert actual_ids == expected_ids
+        assert "eliquis-tablet" not in actual_ids
 
     # Public / no PHI safety check: invalid and malicious inputs are rejected
     # safely without crashes, raw markup, or stack traces
@@ -1092,10 +1224,11 @@ def test_VE_1_wrong_product_never_shown(
 def test_VE_2_pen_values_come_from_data_file_not_code(
     start_app: Any, fixed_clock: Any
 ) -> None:
-    """VE-2: Values come from the data file. With `start_app`, replace the pen
-    record's `after_first_use_duration` with another exact excerpt of its
-    `after_first_use_statement` (for example `15°C to 30°C`). The JSON and the
-    page show the new excerpt.
+    """VE-2 (amended 2026-12-22): Values come from the data file. With
+    `start_app`, replace the pen record's `after_first_use_duration` with
+    another exact excerpt of its `after_first_use_statement` (for example
+    `15°C to 30°C`). The pen's result and the pen's block show the new
+    excerpt.
     """
     data = _load_approved_data()
     pen_record = next(
@@ -1123,13 +1256,15 @@ def test_VE_2_pen_values_come_from_data_file_not_code(
     assert api_resp.status_code == 200
     api_body = api_resp.json()
     _assert_version_labels_present(api_body)
-    assert len(api_body["results"]) == 1
-    assert api_body["results"][0]["after_first_use_duration"] == alt_excerpt
+    pen_result = _find_result_by_product_id(api_body["results"], "ozempic-pen")
+    assert pen_result["after_first_use_duration"] == alt_excerpt
 
     page_resp = started.client.get("/", params={"name": "Ozempic"})
     assert page_resp.status_code == 200
-    visible = _parse_html(page_resp.text).visible_text
-    duration_segment = _extract_value_segment(visible, LABEL_AFU_DURATION)
+    pen_block = _find_product_block(_parse_html(page_resp.text), "ozempic-pen")
+    duration_segment = _extract_value_segment(
+        pen_block.visible_text, LABEL_AFU_DURATION
+    )
     assert alt_excerpt in duration_segment
     assert original_duration not in duration_segment
 
@@ -1137,10 +1272,14 @@ def test_VE_2_pen_values_come_from_data_file_not_code(
 def test_VE_3_eliquis_unchanged_with_pen_record_present(
     client: Any, fixed_clock: Any
 ) -> None:
-    """VE-3: Eliquis unchanged. The full Eliquis acceptance suite passes with
-    the pen record present. AC-5 and AC-8 are as amended (AC-8's test data
-    keeps only the `field_entries` its records use), and GS-013 is as changed
-    in the data pull request.
+    """VE-3 (amended 2026-12-22): Eliquis unchanged. The full Eliquis
+    acceptance suite passes with the pen record present. AC-5 and AC-8 are as
+    amended (AC-8's test data keeps only the `field_entries` its records use).
+    For GS-013, the test reads the row's `expected_product_ids` (it does not
+    hard-code `ozempic-pen`), checks that they equal the expected results for
+    the row's `input_name` and the response, and checks the pen's result and
+    its freshness. `records[0]` is `eliquis-tablet` and `records[1]` is
+    `ozempic-pen`; later products are appended after them.
     """
     data = _load_approved_data()
     assert len(data["records"]) >= 2
@@ -1171,21 +1310,30 @@ def test_VE_3_eliquis_unchanged_with_pen_record_present(
     for new_label in NEW_PAGE_LABELS:
         assert new_label not in visible
 
-    # Verify Eliquis golden-set row GS-013 matches the live app at Eliquis
-    # current date (now found with ozempic-pen and freshness current)
+    # Verify Eliquis golden-set row GS-013 matches expected live results and
+    # the live app at Eliquis current date without hard-coding product count
     with ELIQUIS_GOLDEN_SET_FILE.open(encoding="utf-8", newline="") as handle:
         gs_rows = {r["scenario_id"]: r for r in csv.DictReader(handle)}
     assert "GS-013" in gs_rows
     gs_013 = gs_rows["GS-013"]
     assert gs_013["verified_by"].strip() != ""
     assert gs_013["expected_status"] == "found"
-    assert gs_013["expected_product_ids"].strip() == "ozempic-pen"
+
+    gs_013_expected_ids = [
+        pid.strip()
+        for pid in gs_013["expected_product_ids"].split(";")
+        if pid.strip()
+    ]
+    live_expected_ids = _expected_product_ids_for_name(gs_013["input_name"], data)
+    assert gs_013_expected_ids == live_expected_ids
+    assert "ozempic-pen" in gs_013_expected_ids
 
     gs_resp = client.get("/api/storage", params={"name": gs_013["input_name"]})
     assert gs_resp.status_code == int(gs_013["expected_http_status"])
     gs_body = gs_resp.json()
     _assert_version_labels_present(gs_body)
     assert gs_body["status"] == gs_013["expected_status"]
-    assert [r["product_id"] for r in gs_body["results"]] == ["ozempic-pen"]
-    _assert_product_matches_record(gs_body["results"][0], pen_record)
-    assert gs_body["results"][0]["freshness"]["status"] == "current"
+    assert [r["product_id"] for r in gs_body["results"]] == gs_013_expected_ids
+    pen_result = _find_result_by_product_id(gs_body["results"], "ozempic-pen")
+    _assert_product_matches_record(pen_result, pen_record)
+    assert pen_result["freshness"]["status"] == "current"
