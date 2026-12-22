@@ -1,11 +1,35 @@
 # Spec: Eliquis storage lookup (tracer bullet)
-- Status: Approved by Founder (2026-12-21) — first approved 2026-12-20; re-approved as amended 2026-12-21
+- Status: Draft — amended 2026-12-22 for `docs/specs/coverage-notice.md` and `docs/specs/ozempic-tablet-storage.md`, pending the Founder's re-approval (ozempic-tablet-storage Q7). Previously Approved by Founder (2026-12-21) — first approved 2026-12-20; re-approved as amended 2026-12-21.
 - Track: New app
 - Data classification: Public / no PHI (confirmed by the Founder 2026-12-20)
 - Risk level: 1 — Low: a reference lookup that shows public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation (confirmed by the Founder 2026-12-20).
   (charter Section 4a; Architect proposes, Founder confirms)
 
 ## Amendment history
+- **2026-12-22, amended (Draft until re-approved)** for
+  `docs/specs/coverage-notice.md` (ADR-0004) and
+  `docs/specs/ozempic-tablet-storage.md`. No acceptance criterion changes,
+  and no Eliquis acceptance test changes. Nothing about how Eliquis is
+  matched, stored, or checked changes.
+  - Interface contract: the `/api/storage` envelope gains
+    `coverage_notice` (the fixed notice text on `found`, `null` otherwise).
+  - Page: a found page shows the coverage notice once, above the results,
+    and each result block is a `<section>` with `data-product-id` equal to
+    its `product_id`. So the Eliquis found page gains one line of text.
+  - Golden-set row GS-013 (`Ozempic`) changes from `ozempic-pen` to
+    `ozempic-pen;ozempic-tablet` in the tablet data pull request's approval
+    commit, with the Founder's re-verification. The golden test checks
+    every found result's freshness at the Eliquis current date
+    (2026-08-17); the tablets are `current` there (effective 2026-01-30,
+    re-check 30 days after a Gate 2 approval in late 2026 or later).
+  - Data-file constraint: the tablet record is appended as `records[2]`,
+    so `records[0]` stays `eliquis-tablet`. Every AC-13, AC-18, VE-2, and
+    VE-6 case that changes `records[0]` or one core `field_entries` value
+    still fails or starts for the same reason, because the tablet record
+    is valid, Approved, and uses only the 17 core keys.
+  - AC-5 keeps `Rybelsus` as not found, on the proposal that RYBELSUS
+    stays out of the data (ozempic-tablet-storage Q1). If the Founder adds
+    it, AC-5 changes.
 - **2026-12-21, re-approved by the Founder (Wasem Gawish, PharmD,
   2026-12-21) as amended** (AC-5, AC-8, AC-18 key rules, interface note).
   Made for
@@ -449,6 +473,7 @@ app.
   "query": "string | null",
   "status": "found | not_found | invalid_input",
   "results": [ProductResult],
+  "coverage_notice": "string | null (amended 2026-12-22; docs/specs/coverage-notice.md)",
   "message": "string | null",
   "error": "name_required | name_empty | name_too_long | null",
   "code_version": "string",
@@ -521,7 +546,9 @@ freshness rules, and the same HTTP status codes, as `/api/storage`.
 - The page always shows the search form described in AC-14.
 - Found: one result block per product, containing the items in AC-9 and
   AC-10, the warning from AC-12 when it applies, and `Last verified:
-  <last_verified>`.
+  <last_verified>`. (Amended 2026-12-22: each block is a `<section>` with
+  `data-product-id` equal to its `product_id`, and the coverage notice is
+  shown once above the blocks; `docs/specs/coverage-notice.md`.)
 - Not found: `No storage information found for "<escaped trimmed input>".`
 - Invalid: the `message` text from the table above.
 - Every page that answers a `name` shows `Code version:` and

@@ -28,6 +28,7 @@ for every entry; the Owner opens the source and verifies it before approving.
 | after_first_use_temperature_range | The storage temperature (or temperatures) after first use, as worded in the after-first-use statement. Shown under "Temperature after first use:". | Optional group key (ADR-0003). When the group is present: text that appears exactly, character for character, inside the same record's after_first_use_statement (never checked against storage_statement), or null when that statement gives no temperature. No numbers are parsed or converted. | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Accepted). Each value cites its product entry | 2026-12-21 | open | Approved | Approved by Founder 2026-12-21 | not needed: defines a format; the value is re-checked on its product entry |
 | after_first_use_duration | How long the label says the product can be stored after first use, as worded in the after-first-use statement (for example a number of days). Shown under "Storage period after first use:". The app never computes a date from it. | Optional group key (ADR-0003). When the group is present: text that appears exactly inside the same record's after_first_use_statement, or null when that statement gives no period. Null never means "no limit." | Field definition: docs/specs/after-first-use-storage.md; ADR-0003 (Accepted). Each value cites its product entry | 2026-12-21 | open | Approved | Approved by Founder 2026-12-21 | not needed: defines a format; the value is re-checked on its product entry |
 | ozempic-pen | Product entry for OZEMPIC (semaglutide) injection, solution, single-patient-use pens (all three pen presentations on the label: 2 mg/3 mL, 4 mg/3 mL, 8 mg/3 mL). Not the single-dose prefilled syringes on the same label, and not Ozempic tablets (separate label). Covers the record in storage.json whose product_id is ozempic-pen, once the data pull request adds it. Its storage_* values come from the label's "Prior to first use" paragraph (the unopened pen) and its after_first_use_* values from the "After first use" paragraph (the statement also includes the needle paragraph that follows it, spec Q8), all in Section 16 "Recommended Storage Conditions for OZEMPIC". This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-pen (added by the data pull request; none before it) | FDA label on DailyMed: OZEMPIC- semaglutide injection, solution (Novo Nordisk Pharmaceutical Industries, LP; same label also covers single-dose prefilled syringes). SET ID adec4fd2-6858-4c99-91d4-531f5f2a2d79, SPL version 20, effective 2026-06-01, published on DailyMed 2026-06-10, label highlights "Revised: 5/2026". Section 16, How Supplied/Storage and Handling, "Recommended Storage Conditions for OZEMPIC", single-patient-use pens. https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79 (verbatim quote below the table) | 2026-06-01 | open | Approved | Approved by Founder 2026-12-22 | Every 30 days (this label had three versions in 2026: SPL 18 January, 19 May, 20 June; the brief flags semaglutide labeling changes; Founder decision 2026-12-21, spec Q10). The first date is 30 days after the Founder's Gate 2 approval in the data pull request. Next: 2027-01-21 |
+| ozempic-tablet | Product entry for OZEMPIC (semaglutide) tablets, all three strengths on the label (1.5 mg, 4 mg, 9 mg; bottle of 30). Not RYBELSUS (same label; not a search name, spec ozempic-tablet-storage Q1). Covers the record in storage.json whose product_id is ozempic-tablet, once the data pull request's approval commit adds it (it is never added as Draft). Its storage_* values come from Section 16 "Storage and Handling", both paragraphs, which cover the bottle as supplied. It carries no after_first_use_* keys: Section 16 has no after-first-use paragraph. This row's Status, Verification, effective dates, and re-check date are copied into that record. | Exactly one record in docs/clinical/data/storage.json with product_id ozempic-tablet, as records[2] after eliquis-tablet and ozempic-pen (added by the data pull request's approval commit; none before it) | FDA label on DailyMed: OZEMPIC (ORAL SEMAGLUTIDE) TABLET RYBELSUS (ORAL SEMAGLUTIDE) TABLET (Novo Nordisk Pharmaceutical Industries, LP; one label for both brands). SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, SPL version 14 (latest; published on DailyMed 2026-08-19), document and Section 16 effectiveTime 2026-01-30, label "Revised: 1/2026" (to confirm on the DailyMed page at Gate 2). Section 16, How Supplied/Storage and Handling, "Storage and Handling". https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=27f15fac-7d98-4114-a2ec-92494a91da98 (verbatim quote below the table) | 2026-01-30 | open | Draft | UNVERIFIED | Every 30 days (this label was re-published three times in 2026: SPL 12 February, 13 May, 14 August; the brief flags semaglutide labeling changes; spec ozempic-tablet-storage D6). The first date is 30 days after the Founder's Gate 2 approval in the data pull request. Provisional, only because this cell needs a date: 2027-01-22 |
 
 ## Source notes (for the Founder's verification)
 
@@ -209,9 +210,92 @@ What the Architect found, for the Founder to confirm against the source:
   - 8 mg/3 mL, for 2 mg doses, NDC 0169-4772-12.
 - **Ozempic tablets** are on a separate DailyMed label, shared with RYBELSUS:
   SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, found by search and not opened.
-  Not used.
+  Not used. (Now its own product entry, ozempic-tablet; see below.)
 - **Out of scope and not used:** the Medication Guide and the Instructions for
   Use storage wording.
+
+### ozempic-tablet: verbatim label text (UNVERIFIED, for the Founder's check)
+
+Source: DailyMed, SET ID 27f15fac-7d98-4114-a2ec-92494a91da98, title
+"OZEMPIC (ORAL SEMAGLUTIDE) TABLET RYBELSUS (ORAL SEMAGLUTIDE) TABLET [NOVO
+NORDISK PHARMACEUTICAL INDUSTRIES, LP]". SPL document versionNumber 14,
+effectiveTime 20260130; Section 16 effectiveTime 20260130. DailyMed version
+history: 14 published Aug 19, 2026 (latest); 13 published May 20 and May 18,
+2026; 12 published Feb 23, 2026.
+
+Who read it, and how (provenance):
+- The Engineer (Claude Code) downloaded the SPL XML and history.json on
+  2026-12-22 from
+  https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/27f15fac-7d98-4114-a2ec-92494a91da98.xml
+  and reported the title, versions, How Supplied, and the two storage
+  paragraphs (whitespace collapsed). The Engineer will re-check the final
+  values byte for byte against that XML before the data pull request.
+- The Architect read the same XML on 2026-12-22 through a web tool that
+  summarizes pages, in parts. It gave the same storage text, split into
+  text runs as quoted below. The Founder has not checked anything yet.
+
+Section 16, HOW SUPPLIED/STORAGE AND HANDLING, "Storage and Handling". Two
+paragraphs, as read (the first is split into three text runs in the XML,
+joined here with single spaces):
+
+> Store RYBELSUS and OZEMPIC tablets at 20°C to 25°C (68°F to 77°F); excursions permitted to 15°C to 30°C (59°F to 86°F) [see USP Controlled Room Temperature]. Store and dispense in the original bottle.
+
+> Store tablets in the original bottle until use to protect tablets from moisture. Store product in a dry place away from moisture.
+
+What the Architect found, for the Founder to confirm against the source:
+- **No after-first-use paragraph.** Section 16 says nothing about storage
+  after the bottle is opened. So the record carries no after_first_use_*
+  keys.
+- **How the label names the drug** (spec Q2):
+  - Highlights: "OZEMPIC (semaglutide) tablets, for oral use" and "RYBELSUS
+    (semaglutide) tablets, for oral use";
+  - OZEMPIC carton text (1.5 mg, 4 mg, 9 mg): "(semaglutide) Tablets";
+  - Medication Guide: "Active Ingredient in RYBELSUS and OZEMPIC:
+    semaglutide";
+  - SPL product data: product name "OZEMPIC", generic medicine name "oral
+    semaglutide", ingredient substance "SEMAGLUTIDE", form "TABLET". The
+    DailyMed page title uses "oral semaglutide".
+- **"Revised" date:** the Medication Guide says "Revised: 1/2026". The
+  Highlights "Revised:" line was not found in the parts of the XML read.
+  DailyMed likely renders it from the effective date 2026-01-30, as it did
+  for the pen. To confirm on the DailyMed page at Gate 2.
+- **Please check these characters against the label itself:**
+  - the degree signs;
+  - "excursions permitted to 15°C to 30°C" ("to", where the Eliquis label
+    says "between");
+  - one space before "[see USP Controlled Room Temperature]." (a text-run
+    join in the XML);
+  - that the two paragraphs are joined with one space in storage_statement.
+- **Proposed values for the ozempic-tablet record** (spec
+  docs/specs/ozempic-tablet-storage.md), each an exact copy or excerpt of
+  the quotes above:
+  - brand_name: OZEMPIC
+  - generic_name: semaglutide (spec Q2)
+  - dosage_form: tablet (DailyMed title; SPL form code TABLET)
+  - storage_statement: the first paragraph, one space, the second paragraph
+  - storage_temperature_range: 20°C to 25°C (68°F to 77°F)
+  - storage_excursion: excursions permitted to 15°C to 30°C (59°F to 86°F)
+  - do_not_freeze: null (not stated)
+  - protect_from_light: null (not stated). "Store and dispense in the
+    original bottle" is shown in the statement and is not interpreted as a
+    light or moisture instruction.
+  - protect_from_moisture: Store tablets in the original bottle until use to
+    protect tablets from moisture. Store product in a dry place away from
+    moisture. (the whole second paragraph, one contiguous excerpt)
+  - label_version: DailyMed SPL version 14 (effective 2026-01-30); label
+    Revised: 1/2026
+- **How Supplied, as read** (not used by the app):
+  - OZEMPIC tablets: 1.5 mg, 4 mg, 9 mg; white to light yellow, round,
+    debossed "1.5" / "4" / "9" on one side and "novo" on the other; bottle
+    of 30; NDCs 0169-1715-30, 0169-1704-30, 0169-1709-30.
+  - RYBELSUS: 3 mg, 7 mg, 14 mg (oval); bottle of 30; NDCs 0169-4303-30,
+    0169-4307-30, 0169-4314-30.
+- **Out of scope and not used:** the Medication Guide storage wording:
+  "Store RYBELSUS or OZEMPIC tablets at room temperature between 68°F and
+  77°F (20°C to 25°C)." "Store in a dry place away from moisture." "Store
+  tablets in the original closed RYBELSUS or OZEMPIC bottle until you are
+  ready to take one." "Do not store in any other container." The app uses
+  Section 16 only.
 
 ### Why product entries and field entries are separate
 
