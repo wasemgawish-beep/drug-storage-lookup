@@ -3,9 +3,9 @@ Covers two specs in the same spec pull request:
 - `docs/specs/ozempic-tablet-storage.md` (the data);
 - `docs/specs/coverage-notice.md` (the contract change, ADR-0004).
 
-Both are proposed at risk level 1, pending the Founder's confirmation
-(ozempic-tablet-storage Q6). The answers below are the **Architect's
-proposals**. They are not answers until the Founder records them here. Both
+Both are at risk level 1, confirmed by the Founder 2026-12-22
+(ozempic-tablet-storage Q6). The SaMD, PHI/BAA, and information-blocking
+answers below are still the **Architect's proposals**. They are not answers until the Founder records them here. Both
 specs are blocked until then.
 
 - SaMD: Proposed: not a device function. Awaiting the Founder's answer.
@@ -43,7 +43,7 @@ proposed for acceptance for the trial only: the notice does not name the
 products that are missing (the Ozempic prefilled syringe, Wegovy,
 RYBELSUS). The Founder records the must-fix status here.
 
-- Must-fix status: [the Founder's answer to Q5]
+- Must-fix status: Founder decision Q5 (2026-12-22): met for generic and brand searches, for the trial, by the coverage notice. Must-fix before any wider use: revisit a named list of the products that are not covered.
 
 ## Notes
 - At risk level 1, the Founder's answers are enough. The organization's

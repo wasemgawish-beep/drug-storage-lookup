@@ -1,12 +1,14 @@
 # Spec: Eliquis storage lookup (tracer bullet)
-- Status: Draft — amended 2026-12-22 for `docs/specs/coverage-notice.md` and `docs/specs/ozempic-tablet-storage.md`, pending the Founder's re-approval (ozempic-tablet-storage Q7). Previously Approved by Founder (2026-12-21) — first approved 2026-12-20; re-approved as amended 2026-12-21.
+- Status: Approved by Founder (2026-12-22) — first approved 2026-12-20; re-approved as amended 2026-12-21 and 2026-12-22
 - Track: New app
 - Data classification: Public / no PHI (confirmed by the Founder 2026-12-20)
 - Risk level: 1 — Low: a reference lookup that shows public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation (confirmed by the Founder 2026-12-20).
   (charter Section 4a; Architect proposes, Founder confirms)
 
 ## Amendment history
-- **2026-12-22, amended (Draft until re-approved)** for
+- **2026-12-22, re-approved by the Founder (Wasem Gawish, PharmD,
+  2026-12-22) as amended** (ozempic-tablet-storage Q7: "Re-approve the
+  amended pen and Eliquis specs"). Status is Approved again. Made for
   `docs/specs/coverage-notice.md` (ADR-0004) and
   `docs/specs/ozempic-tablet-storage.md`. No acceptance criterion changes,
   and no Eliquis acceptance test changes. Nothing about how Eliquis is
@@ -27,9 +29,8 @@
     VE-6 case that changes `records[0]` or one core `field_entries` value
     still fails or starts for the same reason, because the tablet record
     is valid, Approved, and uses only the 17 core keys.
-  - AC-5 keeps `Rybelsus` as not found, on the proposal that RYBELSUS
-    stays out of the data (ozempic-tablet-storage Q1). If the Founder adds
-    it, AC-5 changes.
+  - AC-5 keeps `Rybelsus` as not found: RYBELSUS stays out of the data
+    (Founder decision ozempic-tablet-storage Q1, 2026-12-22).
 - **2026-12-21, re-approved by the Founder (Wasem Gawish, PharmD,
   2026-12-21) as amended** (AC-5, AC-8, AC-18 key rules, interface note).
   Made for

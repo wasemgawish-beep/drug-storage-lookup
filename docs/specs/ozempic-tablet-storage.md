@@ -1,11 +1,12 @@
 # Spec: Ozempic (semaglutide) tablets storage
-- Status: Draft
+- Status: Approved by Founder (2026-12-22)
+- Approval scope: this approval covers the spec (Gate 1) only. The `ozempic-tablet` product entry, all of its clinical values, and the Ozempic tablets golden set stay Draft / UNVERIFIED until the Founder verifies them at Gate 2 in the data pull request.
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
-- Risk level: 1 (proposed) — Low: a reference lookup showing public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation. The wrong-product risk rises (two products per name), and it is controlled by the coverage notice, per-result identification, and golden rows, not by a higher level (Q6).
-  (charter Section 4a; Architect proposes, Founder confirms)
+- Risk level: 1 — Low: a reference lookup showing public FDA label storage statements, with no PHI and no patient-specific calculation or recommendation. The wrong-product risk rises (two products per name), and it is controlled by the coverage notice, per-result identification, and golden rows, not by a higher level (Q6).
+  (charter Section 4a; confirmed by the Founder 2026-12-22, on spec PR #9, Q6)
 - Depends on: `docs/specs/coverage-notice.md` (contract change) and
-  ADR-0004 (Proposed). Amends `docs/specs/ozempic-pen-storage.md` and
+  ADR-0004 (Accepted by Founder 2026-12-22). Amends `docs/specs/ozempic-pen-storage.md` and
   `docs/specs/eliquis-storage-lookup.md` (see "Amendments to approved
   specs").
 
@@ -69,7 +70,7 @@ How the label names the drug (this matters for search, Q2):
   for the pen's `do_not_freeze` (pen Q9). "Store and dispense in the
   original bottle" (first paragraph) is shown in the statement and is not
   turned into a moisture instruction.
-- **RYBELSUS stays out of search** (proposed, Q1). The record's
+- **RYBELSUS stays out of search** (Founder decision Q1, 2026-12-22). The record's
   `brand_name` is `OZEMPIC`. The storage statement still says "Store
   RYBELSUS and OZEMPIC tablets ...", because it is copied word for word.
 - **Coverage notice** (companion spec): every found answer says only the
@@ -156,8 +157,8 @@ Definitions (in addition to the Eliquis, pen, and companion specs):
   - every other result equals its own record's 15 display keys;
   - no approval key appears at the top level of any result.
 - [ ] AC-2: `name=semaglutide` returns the response of AC-1 except for
-  `query` (holds only if Q2 is "semaglutide"; otherwise this AC becomes
-  "returns the expected results for `semaglutide`").
+  `query` (the generic name is `semaglutide`, Founder decision Q2,
+  2026-12-22).
 - [ ] AC-3: Case and surrounding whitespace are ignored. Each gives the AC-1
   results: `Ozempic`, `ozempic`, `SEMAGLUTIDE`, `"  Ozempic  "`,
   `"\tsemaglutide\n"`.
@@ -356,8 +357,8 @@ still shows every value (AC-9, AC-10). Values whose copied approval is not
 Approved are never served: the app does not start (AC-12).
 
 ## Amendments to approved specs
-Both specs go back to **Draft** in this spec pull request, pending the
-Founder's re-approval (Q7).
+Both specs went back to Draft in this spec pull request and were
+re-approved by the Founder on 2026-12-22 (Q7).
 
 **`docs/specs/ozempic-pen-storage.md`** (pen ACs that assume the pen is
 the only Ozempic product):
@@ -368,7 +369,8 @@ the only Ozempic product):
 - AC-2, AC-4, AC-12, AC-13 are unchanged. AC-13 reads `results[0]`, which
   stays the pen because `ozempic-pen` sorts before `ozempic-tablet`.
 - Scope boundary: the tablets move from "Deferred" to this spec; the Q6
-  must-fix status is recorded per Q5.
+  must-fix status is recorded per Q5 (met for generic and brand searches
+  for the trial; a named list is a must-fix before any wider use).
 - Golden rows that change in the data pull request (approval commit, with
   the Founder's re-verification): OZ-001, OZ-002, OZ-003, OZ-004, OZ-013,
   OZ-014, OZ-015.
@@ -386,7 +388,7 @@ a test that assumes a result count breaks when data is added. So:
 
 1. **Spec pull request (this one):**
    - this spec, `docs/specs/coverage-notice.md`, ADR-0004;
-   - the pen and Eliquis amendments (Status Draft);
+   - the pen and Eliquis amendments (re-approved 2026-12-22);
    - the dictionary product entry (Draft);
    - the tablet golden set (unverified);
    - the regulatory note and `SECURITY.md` update;
@@ -438,14 +440,13 @@ a test that assumes a result count breaks when data is added. So:
 Unchanged and checked: every Eliquis acceptance test (Eliquis names only,
 or files built from `records[0]`; the tablet record is valid and Approved);
 every after-first-use test (they use the Eliquis-only file or filtered
-copies); pen AC-2 (brand and generic bodies stay identical if Q2 is
-"semaglutide"), AC-4 (if Q1 keeps RYBELSUS out), AC-12 (`results[0]` is the
-pen), AC-13 (`results[0]` is the pen in every row).
+copies); pen AC-2 (brand and generic bodies stay identical, since the
+generic name is `semaglutide`, Q2), AC-4 (RYBELSUS stays out, Q1), AC-12
+(`results[0]` is the pen), AC-13 (`results[0]` is the pen in every row).
 
-If Q1 or Q2 goes the other way, these change too: Q1 "add RYBELSUS" → pen
-AC-4, Eliquis AC-5, and the after-first-use AC that uses `Rybelsus`, plus
-OZ-006; Q2 "oral semaglutide" → pen AC-2 and AC-3, and OZ-003, OZ-004,
-OZ-015 stay pen-only.
+(Before the decisions, this section listed the extra changes if Q1 or Q2
+went the other way. Both were decided as recommended on 2026-12-22, so
+none of those changes apply.)
 
 ## Applicable skills
 - `clinical-schema-integrity`: applies. The new record must pass every
@@ -488,8 +489,12 @@ OZ-015 stay pen-only.
   Section 16 storage; the tablet golden set; the pen and Eliquis
   amendments; the coverage notice (companion).
 - Out of scope: see "Out of scope" above.
-- Deferred: a product-specific "not covered" list (ADR-0004, B), if the
-  Founder wants one before wider use (Q5).
+- Deferred: a product-specific "not covered" list (ADR-0004, B).
+- Accepted for the trial only (Q5, Founder 2026-12-22): the coverage
+  notice meets the pen spec's Q6 must-fix for generic and brand searches,
+  but does not name the products that are not covered.
+  - Must-fix before any wider use: revisit a named list of the products
+    that are not covered (Founder decision Q5, 2026-12-22).
 
 ## Regulatory checklist
 Proposed answers, for the Founder (recorded in
@@ -521,39 +526,43 @@ Proposed answers, for the Founder (recorded in
 5. **Spec gaps.**
 
 ## Open questions for the Founder
-One batch. Each has the Architect's recommendation and why.
+None remain in this pull request. The Founder decided Q1 to Q7 on
+2026-12-22, on spec PR #9: "Decisions on PR #9 (Founder, 2026-12-22): all
+seven as recommended."
 
-1. **Q1: Does RYBELSUS stay out?** The brief excludes it, but it shares the
-   label and the storage sentence. **Recommend: yes, stay out.** The brief's
-   scope is the evidence the trial tests, and leaving it out fails safe
-   ("not found"), never wrong.
-2. **Q2: Generic name `semaglutide` or `oral semaglutide`?** The label
-   prints "OZEMPIC (semaglutide) tablets" (Highlights, carton); the SPL
-   product data and DailyMed's title say "oral semaglutide." **Recommend:
-   `semaglutide`.** It is the printed established name, and it makes the
-   generic search show both products, which is exactly the case the
-   must-fix is about.
-3. **Q3: Coverage notice approach.** One fixed notice, naming no product,
-   on every found answer (brand and generic searches, Eliquis included);
-   fixed app wording in the spec, not data. **Recommend: yes** (ADR-0004).
-   It meets the must-fix with nothing that can go stale.
-4. **Q4: Notice wording.** Proposed: "Only the products shown here are in
-   this app. Other products with the same brand name or generic name may
-   exist, are not covered here, and may need different storage. Check the
-   dosage form and the label of the product you have." **Recommend this
-   text**, or your edit. It says "not covered" in the must-fix's own terms.
-5. **Q5: Must-fix status.** **Recommend:** record the must-fix as met for
-   generic **and brand** searches by the notice, and accept for the trial
-   the residual that the notice does not say which products are missing
-   (the syringe, Wegovy, RYBELSUS). Revisit a named list before any wider
-   use. The brand gap (the syringe behind "Ozempic") is real, so the
-   must-fix should say brand too.
-6. **Q6: Risk level 1** for this spec and the companion. **Recommend: 1.**
-   General labeling text, no patient data; the wrong-product risk is
-   handled by design and golden rows.
-7. **Q7: Re-approve the amended pen and Eliquis specs** (with this spec
-   pull request). **Recommend: yes.** The amendments change only how tests
-   find the pen's result and block, plus the envelope key and page notice.
+The Founder approved this spec, `docs/specs/coverage-notice.md`, and
+ADR-0004 (Gate 1), and re-approved the amended pen and Eliquis specs, on
+2026-12-22. That approval does not cover the `ozempic-tablet` product
+entry, its clinical values, or the golden set. Those stay Draft /
+UNVERIFIED until the Founder verifies them at Gate 2 in the data pull
+request.
+
+Still open, outside the question batch (not covered by the Founder's
+message, so not recorded as answered):
+- the regulatory answers (SaMD, PHI/BAA, information blocking) in
+  `docs/regulatory/ozempic-tablet-storage.md`, still the Architect's
+  proposals;
+- the proposed update to the wrong-product threat row in
+  `docs/SECURITY.md`, still pending.
+
+**Decisions recorded (Founder, 2026-12-22):**
+1. **Q1: RYBELSUS stays out.** It is not a search name; the record's
+   `brand_name` is `OZEMPIC`. The storage statement still names RYBELSUS,
+   because it is copied word for word.
+2. **Q2: The generic name is `semaglutide`**, as printed in the Highlights
+   title and on the carton. "oral semaglutide" (SPL product data, DailyMed
+   title) is not a search name.
+3. **Q3: One fixed coverage notice on every found answer, as app wording**
+   (brand and generic searches, Eliquis included; not a data-file value).
+   See `docs/specs/coverage-notice.md` and ADR-0004.
+4. **Q4: The notice wording, as proposed**, exactly: "Only the products shown here are in this app. Other products with the same brand name or generic name may exist, are not covered here, and may need different storage. Check the dosage form and the label of the product you have."
+5. **Q5: The pen spec's Q6 must-fix is met for generic and brand searches,
+   for the trial.** The residual (the notice does not name the missing
+   products: the Ozempic prefilled syringe, Wegovy, RYBELSUS) is accepted
+   for the trial only. Revisiting a named list is a must-fix before any
+   wider use (see "Scope boundary").
+6. **Q6: Risk level 1** for this spec and `docs/specs/coverage-notice.md`.
+7. **Q7: The amended pen and Eliquis specs are re-approved** (2026-12-22).
 
 **Decisions recorded by the Architect (technical, not for the Founder
 unless you disagree):**

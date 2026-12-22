@@ -1,5 +1,5 @@
 # Spec: Ozempic (semaglutide) injection pen storage
-- Status: Draft — amended 2026-12-22 for `docs/specs/ozempic-tablet-storage.md`, pending the Founder's re-approval (that spec's Q7). Previously Approved by Founder (2026-12-21).
+- Status: Approved by Founder (2026-12-22) — first approved 2026-12-21; re-approved as amended 2026-12-22
 - Approval scope (history): the 2026-12-21 approval covered the spec (Gate 1) only. The `ozempic-pen` product entry, its clinical values, and the golden set were approved by the Founder at Gate 2 on 2026-12-22 (data pull request PR #7).
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
@@ -8,7 +8,9 @@
 - Depends on: `docs/specs/after-first-use-storage.md` (the contract change) and ADR-0003 (Accepted by Founder 2026-12-21); since the 2026-12-22 amendment, also `docs/specs/coverage-notice.md` (the result block attribute)
 
 ## Amendment history
-- **2026-12-22, amended (Draft until re-approved)** for
+- **2026-12-22, re-approved by the Founder (Wasem Gawish, PharmD,
+  2026-12-22) as amended** (ozempic-tablet-storage Q7: "Re-approve the
+  amended pen and Eliquis specs"). Status is Approved again. Made for
   `docs/specs/ozempic-tablet-storage.md` and `docs/specs/coverage-notice.md`.
   Once the tablets are in the data, "Ozempic" and "semaglutide" return two
   products, so every AC that assumed the pen is the only result is
@@ -29,9 +31,11 @@
   - Golden rows OZ-001, OZ-002, OZ-003, OZ-004, OZ-013, OZ-014, OZ-015
     change to `ozempic-pen;ozempic-tablet` only in the tablet data pull
     request's approval commit, with the Founder's re-verification.
-  - Scope boundary and Q6: the tablets are now in their own spec, and the
+  - Scope boundary and Q6: the tablets are now in their own spec. The
     must-fix status follows the Founder's answer to
-    `ozempic-tablet-storage.md` Q5.
+    `ozempic-tablet-storage.md` Q5 (2026-12-22): met for generic and brand
+    searches for the trial by the coverage notice; revisiting a named list
+    of the products not covered is a must-fix before any wider use.
 
 ## Objective
 Add the **OZEMPIC (semaglutide) injection pen** to the storage lookup. It
@@ -440,6 +444,10 @@ copied approval is not Approved are never served: the app does not start
   "semaglutide" return only the pen, while the prefilled syringe, Ozempic
   tablets, and Wegovy are not in the data.
   - Must-fix before any wider use: a generic-name search must not show one brand's storage without making clear that other products with that generic name are not covered.
+  - Status (amended 2026-12-22, Founder decision ozempic-tablet-storage
+    Q5): met for generic and brand searches, for the trial, by the coverage
+    notice (`docs/specs/coverage-notice.md`). Must-fix before any wider
+    use: revisit a named list of the products that are not covered.
 
 ## Regulatory checklist
 These are the Founder's answers (Wasem Gawish, PharmD, 2026-12-21),

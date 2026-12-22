@@ -1,6 +1,19 @@
 # ADR-0004: A fixed coverage notice on every found answer, and identifiable result blocks
-- Status: Proposed
+- Status: Accepted (Founder, 2026-12-22)
 - Date: 2026-12-22
+
+## Revision history
+- 2026-12-22, Proposed, with `docs/specs/coverage-notice.md` and
+  `docs/specs/ozempic-tablet-storage.md` on spec PR #9.
+- 2026-12-22, **Accepted.** The Founder decided Q1 to Q7 "all seven as
+  recommended" (including Q3, the approach; Q4, the wording as proposed;
+  Q5, the must-fix met for generic and brand searches for the trial, with a
+  named list to revisit before any wider use) and approved this ADR with
+  both specs at Gate 1: "Gate 1: I approve
+  docs/specs/ozempic-tablet-storage.md, docs/specs/coverage-notice.md and
+  ADR-0004." At acceptance, two sentences below were updated to record the
+  decisions: the wording reference under "Decision" (Q4) and the residual
+  under "Consequences" (Q5). Nothing else changed.
 
 ## Decision
 1. **Coverage notice.** Every `found` answer carries one fixed coverage
@@ -17,8 +30,9 @@
    result's `product_id`. There is exactly one block per result, in the
    same order as `results`.
 
-The wording itself is the Founder's decision (`docs/specs/coverage-notice.md`,
-Q4 in `docs/specs/ozempic-tablet-storage.md`).
+The wording is the Founder's decision (Q4 in
+`docs/specs/ozempic-tablet-storage.md`, decided 2026-12-22 as proposed),
+written in `docs/specs/coverage-notice.md`.
 
 ## Context
 - The Founder's must-fix from the pen spec (Q6, 2026-12-21): "Must-fix
@@ -93,10 +107,10 @@ Q4 in `docs/specs/ozempic-tablet-storage.md`).
 - One notice serves every product, including Eliquis.
 
 **Harder or ruled out**
-- The notice does not tell the user *which* products are missing. That
-  residual risk is the Founder's to accept or reject (Q5 in
-  `docs/specs/ozempic-tablet-storage.md`). A product-specific list (B)
-  stays possible later as its own spec.
+- The notice does not tell the user *which* products are missing. The
+  Founder accepted that residual for the trial only (Q5, 2026-12-22).
+  Revisiting a named list (B) is a must-fix before any wider use, as its
+  own spec.
 - Every found page, Eliquis included, gains one line of text. The Eliquis
   spec's interface is amended to say so.
 - The notice wording becomes part of the interface contract. Changing it

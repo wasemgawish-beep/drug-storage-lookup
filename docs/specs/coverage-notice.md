@@ -1,10 +1,10 @@
 # Spec: Coverage notice and identifiable result blocks (contract change)
-- Status: Draft
+- Status: Approved by Founder (2026-12-22)
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
 - Risk level: 1 — Low: fixed, non-product-specific wording on a public reference lookup, plus a page attribute; no PHI and no patient-specific calculation or recommendation.
-  (charter Section 4a; Architect proposes, Founder confirms: Q6 in `docs/specs/ozempic-tablet-storage.md`)
-- Decision record: ADR-0004 (Proposed)
+  (charter Section 4a; confirmed by the Founder 2026-12-22, on spec PR #9: Q6 in `docs/specs/ozempic-tablet-storage.md`)
+- Decision record: ADR-0004 (Accepted by Founder 2026-12-22)
 - Companion: `docs/specs/ozempic-tablet-storage.md` (the data). This spec
   has no clinical values.
 
@@ -40,8 +40,8 @@ every product added to the data can break another product's page tests.
 - R5: The notice is fixed app wording from this spec. It is not read from
   the data file, and it is the same whatever the data holds (ADR-0004).
 
-**Coverage notice text** (proposed; the Founder decides the wording, Q4 in
-`docs/specs/ozempic-tablet-storage.md`):
+**Coverage notice text** (Founder decision Q4, 2026-12-22, in
+`docs/specs/ozempic-tablet-storage.md`: "The notice wording as proposed"):
 
 > Only the products shown here are in this app. Other products with the same brand name or generic name may exist, are not covered here, and may need different storage. Check the dosage form and the label of the product you have.
 
@@ -54,6 +54,8 @@ it by accident.
 
 ## Out of scope
 - Naming the products that are not covered (ADR-0004, alternative B).
+  Accepted for the trial only (Q5, Founder 2026-12-22). Must-fix before any
+  wider use: revisit a named list of the products that are not covered.
 - Any change to which products match a name.
 - A notice on not-found answers. The not-found message already says
   nothing was found.
@@ -239,6 +241,21 @@ Proposed answers, for the Founder (recorded in
 6. Spec gaps.
 
 ## Open questions
-Decided by the Founder in `docs/specs/ozempic-tablet-storage.md`: Q3
-(approach), Q4 (wording), Q5 (must-fix status), Q6 (risk level). Until
-then this spec stays Draft.
+None remain from the question batch. The Founder decided them on
+2026-12-22, on spec PR #9 (numbering from
+`docs/specs/ozempic-tablet-storage.md`), and approved this spec and
+ADR-0004 (Gate 1) the same day.
+
+**Decisions recorded (Founder, 2026-12-22):**
+- **Q3:** one fixed notice on every found answer, as app wording (R1, R2,
+  R5; ADR-0004).
+- **Q4:** the notice wording as proposed, exactly as in "Coverage notice
+  text" above.
+- **Q5:** the pen spec's Q6 must-fix is met for generic and brand searches
+  for the trial. Must-fix before any wider use: revisit a named list of the
+  products that are not covered (ADR-0004, alternative B).
+- **Q6:** risk level 1.
+
+Still open, outside the batch: the regulatory answers in
+`docs/regulatory/ozempic-tablet-storage.md` remain the Architect's
+proposals until the Founder records them.
