@@ -1,11 +1,41 @@
 # Spec: Ozempic (semaglutide) injection pen storage
-- Status: Approved by Founder (2026-12-21)
-- Approval scope: this approval covers the spec (Gate 1) only. The `ozempic-pen` product entry, all of its clinical values, and the Ozempic golden set stay Draft / UNVERIFIED until the Founder verifies them at Gate 2 in the data pull request (Q12, Q16).
+- Status: Approved by Founder (2026-12-22) — first approved 2026-12-21; re-approved as amended 2026-12-22
+- Approval scope (history): the 2026-12-21 approval covered the spec (Gate 1) only. The `ozempic-pen` product entry, its clinical values, and the golden set were approved by the Founder at Gate 2 on 2026-12-22 (data pull request PR #7).
 - Track: Feature
 - Data classification: Public / no PHI (unchanged; `docs/SECURITY.md`)
 - Risk level: 1 — Low: a reference lookup showing public FDA label storage statements (before and after first use), with no PHI and no patient-specific calculation or recommendation.
   (charter Section 4a; confirmed by the Founder 2026-12-21, on spec PR #4, Q13)
-- Depends on: `docs/specs/after-first-use-storage.md` (the contract change) and ADR-0003 (Accepted by Founder 2026-12-21)
+- Depends on: `docs/specs/after-first-use-storage.md` (the contract change) and ADR-0003 (Accepted by Founder 2026-12-21); since the 2026-12-22 amendment, also `docs/specs/coverage-notice.md` (the result block attribute)
+
+## Amendment history
+- **2026-12-22, re-approved by the Founder (Wasem Gawish, PharmD,
+  2026-12-22) as amended** (ozempic-tablet-storage Q7: "Re-approve the
+  amended pen and Eliquis specs"). Status is Approved again. Made for
+  `docs/specs/ozempic-tablet-storage.md` and `docs/specs/coverage-notice.md`.
+  Once the tablets are in the data, "Ozempic" and "semaglutide" return two
+  products, so every AC that assumed the pen is the only result is
+  restated. Nothing about the pen's record, values, matching, or page lines
+  changes.
+  - New definitions: **expected results for a name**, **the pen's result**,
+    **the pen's block** (below).
+  - AC-1, AC-3, AC-5, AC-7, AC-8, AC-9, AC-10, AC-11, VE-1, VE-2, VE-3:
+    restated with those definitions. Each test passes before and after the
+    tablet record lands.
+  - AC-6 and the AC-9 page checks: inside the pen's block only.
+  - AC-2, AC-4, AC-12, AC-13: unchanged. AC-13 reads `results[0]`, which
+    stays the pen because `ozempic-pen` sorts before `ozempic-tablet`. Any
+    later product that matches "Ozempic" or "semaglutide" and sorts before
+    `ozempic-pen` would need AC-13 amended.
+  - The Test Author updates the pen tests in the `coverage-notice` code pull
+    request, before the tablet data pull request.
+  - Golden rows OZ-001, OZ-002, OZ-003, OZ-004, OZ-013, OZ-014, OZ-015
+    change to `ozempic-pen;ozempic-tablet` only in the tablet data pull
+    request's approval commit, with the Founder's re-verification.
+  - Scope boundary and Q6: the tablets are now in their own spec. The
+    must-fix status follows the Founder's answer to
+    `ozempic-tablet-storage.md` Q5 (2026-12-22): met for generic and brand
+    searches for the trial by the coverage notice; revisiting a named list
+    of the products not covered is a must-fix before any wider use.
 
 ## Objective
 Add the **OZEMPIC (semaglutide) injection pen** to the storage lookup. It
@@ -126,21 +156,33 @@ spec):
   - the pen record's `effective_until` is `open`;
   - its `recheck_date` is at least 2 days after its `effective_from`.
 - **The 15 display keys**: as defined in the companion spec.
+- **Expected results for a name N** (amended 2026-12-22): the records in
+  the live `storage.json` whose `brand_name` or `generic_name`, casefolded,
+  equals N with surrounding whitespace removed and casefolded, ordered by
+  `product_id`. Tests compute it from the file and never hard-code it.
+  Before the tablet data it is `["ozempic-pen"]` for `OZEMPIC`; after, it
+  is `["ozempic-pen", "ozempic-tablet"]`.
+- **The pen's result** (amended 2026-12-22): the item in `results` whose
+  `product_id` is `ozempic-pen`. **The pen's block**: the page's
+  `<section data-product-id="ozempic-pen">` (`docs/specs/coverage-notice.md`
+  R3).
 - Unless an AC says otherwise, requests go to `GET /api/storage` through
   `client`, at the pen current date.
 
 **Matching**
 
-- AC-1: When `name=OZEMPIC`:
+- AC-1 (amended 2026-12-22): When `name=OZEMPIC`:
   - HTTP 200, `status` `"found"`;
-  - exactly one result, `product_id` `"ozempic-pen"`;
-  - each of the 15 display keys equals the pen record's value exactly
-    (JSON `null` stays `null`);
-  - no approval key appears at the top level of the result.
+  - the `product_id`s of `results`, in order, equal the expected results
+    for `OZEMPIC`, which include `ozempic-pen`;
+  - each of the pen's result's 15 display keys equals the pen record's
+    value exactly (JSON `null` stays `null`);
+  - no approval key appears at the top level of any result.
 - AC-2: When `name=semaglutide`, the response is identical to AC-1's
   except for `query`.
-- AC-3: Case and surrounding whitespace are ignored. Each of these gives
-  the AC-1 result:
+- AC-3 (amended 2026-12-22): Case and surrounding whitespace are ignored.
+  Each of these gives the AC-1 response except for `query`, and the pen's
+  result equals the pen record's 15 display keys:
   - `Ozempic`, `ozempic`, `SEMAGLUTIDE`;
   - `"  Ozempic  "`, `"\tsemaglutide\n"`.
 - AC-4: Each of these returns the Eliquis spec's AC-4 `not_found`
@@ -150,14 +192,17 @@ spec):
   - `Ozempic tablets`, `Ozempic pen`, `semaglutide injection`, `Ozempic
     0.5 mg` (full-name matching only);
   - `Ozempik`, `semaglutid` (no fuzzy matching).
-- AC-5: No cross-matching:
+- AC-5 (amended 2026-12-22): No cross-matching:
   - `ELIQUIS` and `apixaban` each return exactly one result,
     `eliquis-tablet`;
-  - `OZEMPIC` and `semaglutide` never include `eliquis-tablet`.
+  - `OZEMPIC` and `semaglutide` each return their expected results, which
+    include `ozempic-pen` and never `eliquis-tablet`.
 
 **What the answer shows**
 
-- AC-6: Page. For `GET /?name=Ozempic`, the pen's result block shows:
+- AC-6 (amended 2026-12-22: every check below is made inside the pen's
+  block only, so another product's block on the same page cannot affect
+  it): Page. For `GET /?name=Ozempic`, the pen's result block shows:
   - its `brand_name`, `generic_name`, and `dosage_form`;
   - `Storage statement:` followed by its `storage_statement`;
   - `Temperature:` followed by its `storage_temperature_range`;
@@ -170,11 +215,18 @@ spec):
   For each of `storage_excursion`, `protect_from_light`, and
   `protect_from_moisture` that is `null`, its label (`Excursions:`,
   `Light:`, `Moisture:`) does not appear in the block.
-- AC-7: The JSON is copied unchanged. `results[0].after_first_use_statement`,
-  `after_first_use_temperature_range`, and `after_first_use_duration` equal
-  the pen record's values, and none of the three is `null`.
+- AC-7 (amended 2026-12-22: the pen's result, not `results[0]` with a
+  count of one): The JSON is copied unchanged. The pen's result's
+  `after_first_use_statement`, `after_first_use_temperature_range`, and
+  `after_first_use_duration` equal the pen record's values, and none of the
+  three is `null`.
 
 **Freshness (warn, never withhold)**
+
+In AC-8 to AC-10 (amended 2026-12-22), "`freshness`" and "the 15 display
+keys" mean the pen's result's, and "the pen's block" is the page block
+defined above. Other results keep their own freshness and are not checked
+here.
 
 - AC-8: At the pen current date, `freshness` is:
   - `status` `"current"`, `reasons` `[]`, `warning` `null`;
@@ -188,16 +240,21 @@ spec):
   - all 15 display keys are still returned;
   - the page shows the warning inside the pen's block.
 
-  With the clock set **on** `recheck_date`, `status` is `"current"`.
+  With the clock set **on** `recheck_date`, `status` is `"current"`, and
+  the pen's block shows no `Not re-verified since` text.
 - AC-10: With `fixed_clock` set to the pen record's `effective_from`
   minus 1 day: `status` `"not_reverified"`, `reasons`
   `["before_effective_from"]`, and all 15 display keys still returned.
 
 **Traceability and start-up**
 
-- AC-11: `name=OZEMPIC` writes one `storage_lookup` log record, with
-  `outcome` `"found"`, `product_ids` `["ozempic-pen"]`, and both version
-  labels. The search term is not logged.
+- AC-11 (amended 2026-12-22): `name=OZEMPIC` writes one `storage_lookup`
+  log record, with `outcome` `"found"`, `product_ids` equal to the expected
+  results for `OZEMPIC`, `not_reverified_product_ids` equal to the
+  `product_id`s of the results whose `freshness.status` is
+  `not_reverified` in the same response, and both version labels. At the
+  pen current date `ozempic-pen` is not in `not_reverified_product_ids`; at
+  the pen's `recheck_date` + 1 day it is. The search term is not logged.
 - AC-12: With the unmodified data file, `start_app()` starts. If the pen
   record's `entry_status` is changed to `Draft`, start-up fails with
   `entry_not_approved` (fail closed for this record too).
@@ -230,7 +287,11 @@ fixtures, or error codes.
     change `records[0]`);
   - `ozempic-pen` as `records[1]`.
 
-  `field_entries` gains copies for the 3 optional keys.
+  `field_entries` gains copies for the 3 optional keys. (Amended
+  2026-12-22: later products, starting with `ozempic-tablet`, are appended
+  after `ozempic-pen`; `records[0]` and `records[1]` do not move. The
+  envelope's `coverage_notice` and the block's `data-product-id` come from
+  `docs/specs/coverage-notice.md`.)
 
 ## Clinical content
 All values are **Draft / UNVERIFIED**. Each is copied from the label named
@@ -346,16 +407,23 @@ copied approval is not Approved are never served: the app does not start
 - **No new dependency. No AI.**
 
 ## Verification expectation
-- VE-1: Wrong product never shown. Every AC-4 name returns `not_found`,
-  and every AC-5 search returns only its own product.
-- VE-2: Values come from the data file. With `start_app`, replace the pen
-  record's `after_first_use_duration` with another exact excerpt of its
-  `after_first_use_statement` (for example `15°C to 30°C`). The JSON and
-  the page show the new excerpt.
-- VE-3: Eliquis unchanged. The full Eliquis acceptance suite passes with
-  the pen record present. AC-5 and AC-8 are as amended (AC-8's test data
-  keeps only the `field_entries` its records use), and GS-013 is as changed
-  in the data pull request.
+- VE-1 (amended 2026-12-22): Wrong product never shown. Every AC-4 name
+  returns `not_found`, and every AC-5 search returns exactly its expected
+  results (Eliquis names only `eliquis-tablet`; Ozempic names never
+  `eliquis-tablet`).
+- VE-2 (amended 2026-12-22): Values come from the data file. With
+  `start_app`, replace the pen record's `after_first_use_duration` with
+  another exact excerpt of its `after_first_use_statement` (for example
+  `15°C to 30°C`). The pen's result and the pen's block show the new
+  excerpt.
+- VE-3 (amended 2026-12-22): Eliquis unchanged. The full Eliquis
+  acceptance suite passes with the pen record present. AC-5 and AC-8 are as
+  amended (AC-8's test data keeps only the `field_entries` its records
+  use). For GS-013, the test reads the row's `expected_product_ids` (it
+  does not hard-code `ozempic-pen`), checks that they equal the expected
+  results for the row's `input_name` and the response, and checks the
+  pen's result and its freshness. `records[0]` is `eliquis-tablet` and
+  `records[1]` is `ozempic-pen`; later products are appended after them.
 
 ## Scope boundary
 - In scope: one pen record covering all three pen presentations, storage
@@ -369,11 +437,17 @@ copied approval is not Approved are never served: the app does not start
   - excursion advice;
   - travel guidance;
   - every other exclusion in the brief.
-- Deferred: Ozempic tablets, in their own spec (Q6).
+- Deferred: Ozempic tablets, in their own spec (Q6). Amended 2026-12-22:
+  now `docs/specs/ozempic-tablet-storage.md`, with the coverage notice in
+  `docs/specs/coverage-notice.md`.
 - Accepted for the trial only (Q6, Founder 2026-12-21): "Ozempic" and
   "semaglutide" return only the pen, while the prefilled syringe, Ozempic
   tablets, and Wegovy are not in the data.
   - Must-fix before any wider use: a generic-name search must not show one brand's storage without making clear that other products with that generic name are not covered.
+  - Status (amended 2026-12-22, Founder decision ozempic-tablet-storage
+    Q5): met for generic and brand searches, for the trial, by the coverage
+    notice (`docs/specs/coverage-notice.md`). Must-fix before any wider
+    use: revisit a named list of the products that are not covered.
 
 ## Regulatory checklist
 These are the Founder's answers (Wasem Gawish, PharmD, 2026-12-21),
