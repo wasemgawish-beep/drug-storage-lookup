@@ -16,7 +16,10 @@
     "entry_verification": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
     "effective_from": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
     "effective_until": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
-    "recheck_date": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" }
+    "recheck_date": { "status": "Approved", "verification": "Approved by Founder 2026-12-20" },
+    "after_first_use_statement": { "status": "Approved", "verification": "Approved by Founder 2026-12-21" },
+    "after_first_use_temperature_range": { "status": "Approved", "verification": "Approved by Founder 2026-12-21" },
+    "after_first_use_duration": { "status": "Approved", "verification": "Approved by Founder 2026-12-21" }
   },
   "records": [
     {
@@ -37,6 +40,28 @@
       "effective_from": "2026-08-17",
       "effective_until": "open",
       "recheck_date": "2027-03-20"
+    },
+    {
+      "product_id": "ozempic-pen",
+      "brand_name": "OZEMPIC",
+      "generic_name": "semaglutide",
+      "dosage_form": "injection, solution",
+      "storage_statement": "Prior to first use, the OZEMPIC pen should be stored in a refrigerator between 2°C to 8°C (36°F to 46°F). Do not store in the freezer or directly adjacent to the refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen. OZEMPIC must be kept in the original carton until time of administration.",
+      "storage_temperature_range": "2°C to 8°C (36°F to 46°F)",
+      "storage_excursion": null,
+      "do_not_freeze": "Do not store in the freezer or directly adjacent to the refrigerator cooling element. Do not freeze OZEMPIC and do not use OZEMPIC if it has been frozen.",
+      "protect_from_light": null,
+      "protect_from_moisture": null,
+      "after_first_use_statement": "After first use of the OZEMPIC pen, the pen can be stored for 56 days at controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F). Do not freeze. Keep the pen cap on when not in use. OZEMPIC should be protected from excessive heat and sunlight. Always remove and safely discard the needle after each injection and store the OZEMPIC pen without an injection needle attached. Always use a new needle for each injection.",
+      "after_first_use_temperature_range": "controlled room temperature 15°C to 30°C (59°F to 86°F) or in a refrigerator 2°C to 8°C (36°F to 46°F)",
+      "after_first_use_duration": "56 days",
+      "label_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79",
+      "label_version": "DailyMed SPL version 20 (effective 2026-06-01); label Revised: 5/2026",
+      "entry_status": "Approved",
+      "entry_verification": "Approved by Founder 2026-12-22",
+      "effective_from": "2026-06-01",
+      "effective_until": "open",
+      "recheck_date": "2027-01-21"
     }
   ]
 }
